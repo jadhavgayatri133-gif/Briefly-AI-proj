@@ -159,6 +159,60 @@ async function deleteAnswer(req, res, next) {
     return next(error);
   }
 }
+
+async function getVersions(req, res, next) {
+  try {
+    const versions = await projectService.getProjectVersions(
+      req.user.id,
+      req.params.id
+    );
+
+    return res.status(200).json({
+      success: true,
+      versions
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function compareVersions(req, res, next) {
+  try {
+    const comparison = await projectService.compareProjectVersions(
+      req.user.id,
+      req.params.id,
+      req.query.from,
+      req.query.to
+    );
+
+    return res.status(200).json({
+      success: true,
+      comparison
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function restoreVersion(req, res, next) {
+  try {
+    const data = await projectService.restoreProjectVersion(
+      req.user.id,
+      req.params.id,
+      req.params.versionNumber
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Project version restored successfully.',
+      project: data.project,
+      answers: data.answers
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function assistant(req, res, next) {
   try {
     const { runProjectAssistant } = require('../services/geminiService');
@@ -199,5 +253,8 @@ module.exports = {
   addAnswer,
   updateAnswer,
   deleteAnswer,
-  assistant
+  assistant,
+  getVersions,
+  compareVersions,
+  restoreVersion
 };

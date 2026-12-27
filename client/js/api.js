@@ -156,6 +156,21 @@
     listProjects: () => request('/projects'),
     getAnalytics: () => request('/projects/analytics'),
     getProject: (id) => request(`/projects/${encodeURIComponent(id)}`),
+
+getProjectVersions: (id) =>
+  request(`/projects/${encodeURIComponent(id)}/versions`),
+
+compareProjectVersions: (id, from, to) =>
+  request(
+    `/projects/${encodeURIComponent(id)}/versions/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+  ),
+
+restoreProjectVersion: (id, versionNumber) =>
+  request(
+    `/projects/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionNumber)}/restore`,
+    { method: 'POST' }
+  ),
+
     projectAssistant: (id, payload) =>
   request(`/projects/${encodeURIComponent(id)}/assistant`, {
     method: 'POST',
@@ -180,6 +195,55 @@
     deleteAnswer: (projectId, answerId) =>
       request(`/projects/${encodeURIComponent(projectId)}/answers/${encodeURIComponent(answerId)}`, {
         method: 'DELETE'
+      }),
+          // Shared Project Review — Collaborators
+    addCollaborator: (id, payload) =>
+      request(`/projects/${encodeURIComponent(id)}/collaborators`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }),
+
+    listCollaborators: (id) =>
+      request(`/projects/${encodeURIComponent(id)}/collaborators`),
+
+    removeCollaborator: (id, userId) =>
+      request(`/projects/${encodeURIComponent(id)}/collaborators/${encodeURIComponent(userId)}`, {
+        method: 'DELETE'
+      }),
+
+    getSharedProject: (id) =>
+      request(`/projects/${encodeURIComponent(id)}/shared`),
+
+    // Review Comments & Suggestions
+    listReviewComments: (id) =>
+      request(`/projects/${encodeURIComponent(id)}/reviews`),
+
+    addReviewComment: (id, payload) =>
+      request(`/projects/${encodeURIComponent(id)}/reviews`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }),
+
+    updateReviewComment: (id, commentId, payload) =>
+      request(`/projects/${encodeURIComponent(id)}/reviews/${encodeURIComponent(commentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      }),
+
+    // Client Approval
+    createClientReviewLink: (id, payload) =>
+      request(`/projects/${encodeURIComponent(id)}/client-review-link`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }),
+
+    getPublicClientReview: (token) =>
+      request(`/client-review/${encodeURIComponent(token)}`),
+
+    submitClientDecision: (token, payload) =>
+      request(`/client-review/${encodeURIComponent(token)}/decision`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
       })
   };
 

@@ -1,22 +1,23 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Briefly AI – Request Analyzer View
    ========================================================================== */
 (function (global) {
   'use strict';
 
   const { escapeHtml, showToast } = global.BrieflyAPI;
+  const t = global.BrieflyI18n.t;
 
   const EXAMPLES = [
     {
-      label: 'Vague Website Request',
+      labelKey: "vagueWebsite",
       text: 'Build a modern website quickly. We will send the photos.'
     },
     {
-      label: 'Negation + Uncertainty',
+      labelKey: "negation",
       text: 'We need a simple business website with five pages: Home page, About page, Services page, Contact page, and Gallery page. We need a login and registration system and a contact form. No payment integration is needed. Maybe we will add a blog later. Budget is Rs 25,000. We want it ASAP.'
     },
     {
-      label: 'Contradiction Test',
+      labelKey: "contradictionTest",
       text: 'Build an attractive portfolio website. The website should have five pages including Home page and Contact page. The website must be a single page. Need payment integration. Actually no payment integration is required. Budget is Rs 15,000. We will share the logo soon.'
     }
   ];
@@ -28,12 +29,12 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Analyze a Client Project Request</h2>
-            <p class="card-subtitle">Paste an informal email, chat message, or project note. Briefly AI separates Confirmed, Unclear, Missing, and Excluded details without inventing requirements.</p>
+            <h2 class="card-title">${t("analyzerTitle")}</h2>
+            <p class="card-subtitle">${t("analyzerSubtitle")}</p>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-load-example">Example Request</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-request">Clear</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-load-example">${t("exampleRequest")}</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-request">${t("clearRequest")}</button>
           </div>
         </div>
 
@@ -41,13 +42,13 @@
           ${EXAMPLES.map(
             (ex, i) => `
               <button type="button" class="filter-pill" data-example-idx="${i}">
-                ${escapeHtml(ex.label)}
+                ${escapeHtml(t(ex.labelKey))}
               </button>
             `
           ).join('')}
         </div>
 
-        <label class="field-label" for="analyzer-textarea">Client Request Text</label>
+        <label class="field-label" for="analyzer-textarea">${t("clientRequestText")}</label>
         <textarea
           id="analyzer-textarea"
           class="textarea textarea-lg"
@@ -57,34 +58,34 @@
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;">
           <span class="field-hint" id="analyzer-char-count">${currentText.length} / 20,000 characters</span>
-          <span class="field-hint">Privacy: Request text is never logged or used to train AI models.</span>
+          <span class="field-hint">${t("privacyNotice")}</span>
         </div>
 
         <div id="analyzer-error" class="alert alert-danger hidden" style="margin-top:14px;"></div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:18px;">
           <button type="button" class="btn btn-primary btn-lg" id="btn-analyze-submit">
-            Analyze Request
+            ${t("analyzeRequest")}
           </button>
           <span class="field-hint" id="analyzer-loading" style="display:none; align-items:center; gap:8px;">
             <span class="spinner spinner-dark"></span>
-            Running rule engine &amp; Quote Lock verification...
+            ${t("loadingMessage")}
           </span>
         </div>
       </div>
 
       <div class="grid-3" style="margin-top:20px;">
         <div class="card" style="padding:18px;">
-          <span class="badge badge-confirmed" style="margin-bottom:8px;">Confirmed</span>
-          <p class="card-subtitle">Explicit requirements backed by verbatim source quotes verified by Quote Lock.</p>
+          <span class="badge badge-confirmed" style="margin-bottom:8px;">${t("confirmed")}</span>
+          <p class="card-subtitle">${t("confirmedDetails")}</p>
         </div>
         <div class="card" style="padding:18px;">
-          <span class="badge badge-unclear" style="margin-bottom:8px;">Unclear</span>
-          <p class="card-subtitle">Vague terms like "modern", "quickly", or tentative phrases like "maybe later".</p>
+          <span class="badge badge-unclear" style="margin-bottom:8px;">${t("unclear")}</span>
+          <p class="card-subtitle">${t("unclearDetails")}</p>
         </div>
         <div class="card" style="padding:18px;">
-          <span class="badge badge-missing" style="margin-bottom:8px;">Missing</span>
-          <p class="card-subtitle">Essential project details not supplied — such as deadline, budget, or completion criteria.</p>
+          <span class="badge badge-missing" style="margin-bottom:8px;">${t("missing")}</span>
+          <p class="card-subtitle">${t("missingDetails")}</p>
         </div>
       </div>
     `;
@@ -109,7 +110,7 @@
     container.querySelector('#btn-load-example').addEventListener('click', () => {
       textarea.value = EXAMPLES[1].text;
       updateCount();
-      showToast('Loaded sample client request.', 'info');
+      showToast(t('loadedSample'), 'info');
     });
 
     container.querySelectorAll('[data-example-idx]').forEach((btn) => {
@@ -131,13 +132,13 @@
     submitBtn.addEventListener('click', async () => {
       const text = textarea.value.trim();
       if (!text) {
-        errorBox.textContent = 'Please paste or enter a client project request before analyzing.';
+        errorBox.textContent = t("pasteRequestError");
         errorBox.classList.remove('hidden');
         textarea.focus();
         return;
       }
       if (text.length < 5) {
-        errorBox.textContent = 'Client request must be at least 5 characters long.';
+        errorBox.textContent = t("shortRequestError");
         errorBox.classList.remove('hidden');
         textarea.focus();
         return;
@@ -150,7 +151,7 @@
       try {
         await callbacks.onAnalyze(text);
       } catch (err) {
-        errorBox.textContent = err.message || 'Analysis failed. Please try again.';
+        errorBox.textContent = err.message || t("analysisFailed");
         errorBox.classList.remove('hidden');
       } finally {
         submitBtn.disabled = false;
@@ -164,3 +165,9 @@
     EXAMPLES
   };
 })(window);
+
+
+
+
+
+

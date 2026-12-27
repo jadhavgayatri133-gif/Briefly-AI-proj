@@ -42,6 +42,65 @@
   const topbarTitle = document.getElementById('topbar-title');
   const authModal = document.getElementById('auth-modal');
   const consentModal = document.getElementById('consent-modal');
+    // ========================================================================
+  // Dark Mode - Round 3
+  // ========================================================================
+
+  const THEME_KEY = 'briefly_ai_theme';
+
+  function applyTheme(theme) {
+    const selectedTheme = theme === 'dark' ? 'dark' : 'light';
+
+    document.documentElement.setAttribute('data-theme', selectedTheme);
+
+    const toggleButton = document.getElementById('btn-theme-toggle');
+    const toggleLabel = document.getElementById('theme-toggle-label');
+    const toggleIcon = document.querySelector('.theme-toggle-icon');
+
+    if (toggleButton) {
+      toggleButton.setAttribute(
+        'aria-pressed',
+        String(selectedTheme === 'dark')
+      );
+    }
+
+    if (toggleLabel) {
+      toggleLabel.textContent = selectedTheme === 'dark'
+        ? 'Switch to light mode'
+        : 'Switch to dark mode';
+    }
+
+    if (toggleIcon) {
+      toggleIcon.textContent = selectedTheme === 'dark' ? '☀' : '☾';
+    }
+  }
+
+  function initializeTheme() {
+    let savedTheme = 'light';
+
+    try {
+      savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    } catch (error) {
+      console.warn('Theme preference could not be loaded.');
+    }
+
+    applyTheme(savedTheme);
+  }
+
+  function toggleTheme() {
+    const currentTheme =
+      document.documentElement.getAttribute('data-theme') || 'light';
+
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    applyTheme(newTheme);
+
+    try {
+      localStorage.setItem(THEME_KEY, newTheme);
+    } catch (error) {
+      console.warn('Theme preference could not be saved.');
+    }
+  }
 
   // ========================================================================
   // Navigation
@@ -253,6 +312,9 @@
 
   function renderActiveView() {
     const callbacks = {
+      onLoadVersions: handleLoadVersions,
+onCompareVersions: handleCompareVersions,
+onRestoreVersion: handleRestoreVersion,
       onNavigate: navigate,
       onAnalyze: handleAnalyze,
       onOpenSaveModal: openConsentModal,
@@ -264,7 +326,10 @@
       onAddAnswer: handleAddAnswer,
       onUpdateAnswer: handleUpdateAnswer,
       onDeleteAnswer: handleDeleteAnswer,
-      onCountsChanged: updateNavCounts
+onLoadVersions: handleLoadVersions,
+onCompareVersions: handleCompareVersions,
+onRestoreVersion: handleRestoreVersion,
+onCountsChanged: updateNavCounts
     };
 
     switch (state.activeView) {
@@ -1119,7 +1184,63 @@ async function loadDashboardData() {
   // ========================================================================
   // Update Brief & Questions
   // ========================================================================
+async function handleLoadVersions() {
+  if (!state.activeProjectId) return [];
 
+  try {
+    const res = await API.getProjectVersions(state.activeProjectId);
+    return res.versions || [];
+  } catch (err) {
+    showToast(err.message || 'Could not load version history.', 'error');
+    return [];
+  }
+}
+
+async function handleCompareVersions(fromVersion, toVersion) {
+  if (!state.activeProjectId) return null;
+
+  try {
+    const res = await API.compareProjectVersions(
+      state.activeProjectId,
+      fromVersion,
+      toVersion
+    );
+
+    return res.comparison || null;
+  } catch (err) {
+    showToast(err.message || 'Could not compare versions.', 'error');
+    return null;
+  }
+}
+
+async function handleRestoreVersion(versionNumber) {
+  if (!state.activeProjectId) return;
+
+  const confirmed = window.confirm(
+    `Restore version ${versionNumber}? Your current brief will be saved as a new version in history.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const res = await API.restoreProjectVersion(
+      state.activeProjectId,
+      versionNumber
+    );
+
+    state.currentAnalysis = res.project;
+    state.activeAnswers = res.answers || [];
+    state.aiReviewResult = null;
+
+    showToast('Earlier version restored successfully.', 'success');
+
+    updateNavCounts();
+    loadDashboardData();
+    renderActiveView();
+  } catch (err) {
+    showToast(err.message || 'Could not restore this version.', 'error');
+  }
+}
   async function handleUpdateBrief(brief) {
     if (!state.activeProjectId) return;
 
@@ -1435,6 +1556,9 @@ async function handleAuthSubmit(e) {
   // ========================================================================
   // Workspace Events
   // ========================================================================
+    // Dark Mode Toggle
+  document.getElementById('btn-theme-toggle')
+    .addEventListener('click', toggleTheme);
 
   // Sidebar brand also returns to the landing page.
   document.getElementById('sidebar-brand')
@@ -1515,9 +1639,52 @@ async function handleAuthSubmit(e) {
   });
 
   // ========================================================================
-  // Initialize Application
+  // Multilingual Language Selector
   // ========================================================================
 
+  const landingLanguage = document.getElementById('landing-language');
+  const workspaceLanguage = document.getElementById('workspace-language');
+
+  function syncLanguageSelectors() {
+    const language = BrieflyI18n.getLanguage();
+
+    if (landingLanguage) {
+      landingLanguage.value = language;
+    }
+
+    if (workspaceLanguage) {
+      workspaceLanguage.value = language;
+    }
+  }
+
+  function handleLanguageChange(event) {
+    BrieflyI18n.setLanguage(event.target.value);
+  }
+
+  landingLanguage?.addEventListener('change', handleLanguageChange);
+  workspaceLanguage?.addEventListener('change', handleLanguageChange);
+
+  document.addEventListener('briefly:languageChanged', () => {
+  syncLanguageSelectors();
+
+  if (state.activeView === 'analyzer') {
+    const textarea = document.querySelector('#analyzer-textarea');
+
+    if (textarea) {
+      state.draftRequestText = textarea.value;
+    }
+
+    renderActiveView();
+  }
+});
+  // Restore previously selected language
+  BrieflyI18n.setLanguage(BrieflyI18n.getLanguage());
+  syncLanguageSelectors();
+
+  // ========================================================================
+  // Initialize Application
+  // ========================================================================
+  initializeTheme();
   checkHealth();
 
   if (state.token && state.user) {

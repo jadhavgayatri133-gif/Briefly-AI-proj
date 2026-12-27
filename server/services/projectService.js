@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Project = require('../models/Project');
 const ClientAnswer = require('../models/ClientAnswer');
 const AnalysisHistory = require('../models/AnalysisHistory');
+const ProjectVersion = require('../models/ProjectVersion');
 const { performAnalysis } = require('./analysisService');
 const { assessReadiness } = require('../engine/readinessChecker');
 
@@ -18,7 +19,52 @@ function assertValidObjectId(id, label = 'ID') {
     throw createHttpError(400, `Invalid ${label} format.`);
   }
 }
+async function createProjectVersion(project, reason) {
+  const latestVersion = await ProjectVersion.findOne({
+    projectId: project._id
+  }).sort({ versionNumber: -1 });
 
+  const versionNumber = latestVersion
+    ? latestVersion.versionNumber + 1
+    : 1;
+
+  // Save the answer records along with the brief snapshot.
+  const clientAnswers = await ClientAnswer.find({
+    projectId: project._id
+  })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  const snapshot = {
+    projectTitle: project.projectTitle,
+    projectOverview: project.projectOverview,
+    originalRequest: project.originalRequest,
+    confirmedRequirements: project.confirmedRequirements,
+    unclearRequirements: project.unclearRequirements,
+    missingRequirements: project.missingRequirements,
+    excludedRequirements: project.excludedRequirements,
+    deliverables: project.deliverables,
+    brief: project.brief?.toObject
+      ? project.brief.toObject()
+      : project.brief,
+    questions: project.questions,
+    readinessStatus: project.readinessStatus,
+    contradictions: project.contradictions,
+    vagueTerms: project.vagueTerms,
+    analysisVersion: project.analysisVersion,
+    clientAnswers
+  };
+
+  return ProjectVersion.create({
+    projectId: project._id,
+    userId: project.userId,
+    versionNumber,
+    reason,
+    snapshot
+  });
+}
+
+ 
 async function recordHistory(project, trigger) {
   const r = project.readinessStatus || {};
   await AnalysisHistory.create({
@@ -85,6 +131,8 @@ async function createProject(userId, payload) {
   });
 
   await recordHistory(project, 'Initial Save');
+  await createProjectVersion(project, 'Initial Save');
+  
 
   return { project, answers: [] };
 }
@@ -230,9 +278,234 @@ async function updateProject(userId, projectId, payload) {
   project.analysisVersion = (project.analysisVersion || 1) + 1;
   await project.save();
   await recordHistory(project, trigger);
-
+await createProjectVersion(project, trigger);
   const answers = await ClientAnswer.find({ projectId: project._id }).sort({ createdAt: 1 });
   return { project, answers };
+}
+
+function compareRequirementLists(oldSnapshot, newSnapshot) {
+  const categories = [
+    'confirmedRequirements',
+    'unclearRequirements',
+    'missingRequirements',
+    'excludedRequirements'
+  ];
+
+  const oldItems = new Map();
+  const newItems = new Map();
+
+  for (const category of categories) {
+    for (const item of oldSnapshot[category] || []) {
+      oldItems.set(String(item.id), { ...item, category });
+    }
+
+    for (const item of newSnapshot[category] || []) {
+      newItems.set(String(item.id), { ...item, category });
+    }
+  }
+
+  const added = [];
+  const removed = [];
+  const modified = [];
+
+  for (const [id, newItem] of newItems) {
+    const oldItem = oldItems.get(id);
+
+    if (!oldItem) {
+      added.push(newItem);
+      continue;
+    }
+
+    if (JSON.stringify(oldItem) !== JSON.stringify(newItem)) {
+      modified.push({
+        id,
+        before: oldItem,
+        after: newItem
+      });
+    }
+  }
+
+  for (const [id, oldItem] of oldItems) {
+    if (!newItems.has(id)) {
+      removed.push(oldItem);
+    }
+  }
+
+  return { added, removed, modified };
+}
+
+async function getProjectVersions(userId, projectId) {
+  assertValidObjectId(projectId, 'project ID');
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw createHttpError(404, 'Project not found.');
+  }
+
+  if (String(project.userId) !== String(userId)) {
+    throw createHttpError(403, 'You do not have permission to view this project.');
+  }
+
+  const versions = await ProjectVersion.find({
+    projectId: project._id,
+    userId
+  })
+    .sort({ versionNumber: -1 })
+    .select('-snapshot');
+
+  return versions;
+}
+
+async function compareProjectVersions(userId, projectId, fromVersion, toVersion) {
+  assertValidObjectId(projectId, 'project ID');
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw createHttpError(404, 'Project not found.');
+  }
+
+  if (String(project.userId) !== String(userId)) {
+    throw createHttpError(403, 'You do not have permission to view this project.');
+  }
+
+  const fromNumber = Number(fromVersion);
+  const toNumber = Number(toVersion);
+
+  if (
+    !Number.isInteger(fromNumber) || fromNumber < 1 ||
+    !Number.isInteger(toNumber) || toNumber < 1 ||
+    fromNumber === toNumber
+  ) {
+    throw createHttpError(400, 'Please provide two different valid version numbers.');
+  }
+
+  const versions = await ProjectVersion.find({
+    projectId: project._id,
+    userId,
+    versionNumber: { $in: [fromNumber, toNumber] }
+  });
+
+  const oldVersion = versions.find(v => v.versionNumber === fromNumber);
+  const newVersion = versions.find(v => v.versionNumber === toNumber);
+
+  if (!oldVersion || !newVersion) {
+    throw createHttpError(404, 'One or both project versions were not found.');
+  }
+
+  const requirementChanges = compareRequirementLists(
+    oldVersion.snapshot,
+    newVersion.snapshot
+  );
+
+  const briefFields = [
+    'projectTitle',
+    'overview',
+    'objectives',
+    'scope',
+    'deliverables',
+    'features',
+    'constraints',
+    'timeline',
+    'responsibilities',
+    'completionCriteria'
+  ];
+
+  const briefChanges = [];
+
+  for (const field of briefFields) {
+    const before = oldVersion.snapshot.brief?.[field] || '';
+    const after = newVersion.snapshot.brief?.[field] || '';
+
+    if (before !== after) {
+      briefChanges.push({ field, before, after });
+    }
+  }
+
+  return {
+    fromVersion: fromNumber,
+    toVersion: toNumber,
+    requirements: requirementChanges,
+    briefChanges
+  };
+}
+
+async function restoreProjectVersion(userId, projectId, versionNumber) {
+  assertValidObjectId(projectId, 'project ID');
+
+  const project = await Project.findById(projectId);
+
+  if (!project) {
+    throw createHttpError(404, 'Project not found.');
+  }
+
+  if (String(project.userId) !== String(userId)) {
+    throw createHttpError(403, 'You do not have permission to update this project.');
+  }
+
+  const number = Number(versionNumber);
+
+  if (!Number.isInteger(number) || number < 1) {
+    throw createHttpError(400, 'Invalid version number.');
+  }
+
+  const version = await ProjectVersion.findOne({
+    projectId: project._id,
+    userId,
+    versionNumber: number
+  });
+
+  if (!version) {
+    throw createHttpError(404, 'Project version not found.');
+  }
+
+  const snapshot = version.snapshot;
+
+  project.projectTitle = snapshot.projectTitle;
+  project.projectOverview = snapshot.projectOverview;
+  project.confirmedRequirements = snapshot.confirmedRequirements || [];
+  project.unclearRequirements = snapshot.unclearRequirements || [];
+  project.missingRequirements = snapshot.missingRequirements || [];
+  project.excludedRequirements = snapshot.excludedRequirements || [];
+  project.deliverables = snapshot.deliverables || [];
+  project.brief = snapshot.brief || {};
+  project.questions = snapshot.questions || [];
+  project.readinessStatus = snapshot.readinessStatus || {};
+  project.contradictions = snapshot.contradictions || [];
+  project.vagueTerms = snapshot.vagueTerms || [];
+
+  // Original client request is intentionally never overwritten.
+  project.analysisVersion = (project.analysisVersion || 1) + 1;
+
+  await project.save();
+
+// Restore answer records only when this snapshot contains them.
+// Older snapshots created before answer tracking are left untouched.
+if (Array.isArray(snapshot.clientAnswers)) {
+  await ClientAnswer.deleteMany({
+    projectId: project._id
+  });
+
+  if (snapshot.clientAnswers.length > 0) {
+    await ClientAnswer.insertMany(
+      snapshot.clientAnswers.map((answer) => ({
+        ...answer,
+        _id: answer._id
+      }))
+    );
+  }
+}
+
+await recordHistory(project, `Version Restored`);
+await createProjectVersion(project, `Restored from v${number}`);
+
+const answers = await ClientAnswer.find({
+  projectId: project._id
+}).sort({ createdAt: 1 });
+
+return { project, answers };
+
 }
 
 async function deleteProject(userId, projectId) {
@@ -247,8 +520,9 @@ async function deleteProject(userId, projectId) {
   }
 
   await ClientAnswer.deleteMany({ projectId: project._id });
-  await AnalysisHistory.deleteMany({ projectId: project._id });
-  await Project.deleteOne({ _id: project._id });
+await AnalysisHistory.deleteMany({ projectId: project._id });
+await ProjectVersion.deleteMany({ projectId: project._id });
+await Project.deleteOne({ _id: project._id });
 
   return { deleted: true, projectId };
 }
@@ -297,7 +571,7 @@ async function recalculateProjectWithAnswers(project, trigger) {
 
   await project.save();
   await recordHistory(project, trigger);
-
+await createProjectVersion(project, trigger);
   return { project, answers };
 }
 
@@ -461,5 +735,9 @@ module.exports = {
   addClientAnswer,
   updateClientAnswer,
   deleteClientAnswer,
-  recalculateProjectWithAnswers
+  recalculateProjectWithAnswers,
+  getProjectVersions,
+  compareProjectVersions,
+  restoreProjectVersion
 };
+

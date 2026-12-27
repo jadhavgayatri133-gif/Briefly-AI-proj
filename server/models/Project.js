@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const mongoose = require('mongoose');
 
@@ -229,6 +229,85 @@ const projectSchema = new mongoose.Schema(
       used: { type: Boolean, default: false },
       verifiedCount: { type: Number, default: 0 },
       rejectedCount: { type: Number, default: 0 },
+      reviewedAt: { type: Date, default: null }
+    },
+        // Shared Project Review
+    collaborators: {
+      type: [{
+        userId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true
+        },
+        email: {
+          type: String,
+          required: true,
+          lowercase: true,
+          trim: true
+        },
+        role: {
+          type: String,
+          enum: ['reviewer'],
+          default: 'reviewer'
+        },
+        addedAt: {
+          type: Date,
+          default: Date.now
+        }
+      }],
+      default: []
+    },
+
+    reviewComments: {
+      type: [{
+        userId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true
+        },
+        authorName: {
+          type: String,
+          required: true,
+          maxlength: 100
+        },
+        requirementId: {
+          type: String,
+          default: null
+        },
+        comment: {
+          type: String,
+          required: true,
+          trim: true,
+          maxlength: 2000
+        },
+        type: {
+          type: String,
+          enum: ['comment', 'suggestion'],
+          default: 'comment'
+        },
+        status: {
+          type: String,
+          enum: ['open', 'accepted', 'rejected'],
+          default: 'open'
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now
+        }
+      }],
+      default: []
+    },
+
+    clientReview: {
+      tokenHash: { type: String, default: null, select: false },
+      expiresAt: { type: Date, default: null },
+      status: {
+        type: String,
+        enum: ['not_requested', 'pending', 'changes_requested', 'approved'],
+        default: 'not_requested'
+      },
+      clientEmail: { type: String, default: '', lowercase: true, trim: true },
+      feedback: { type: String, default: '', maxlength: 2000 },
       reviewedAt: { type: Date, default: null }
     }
   },

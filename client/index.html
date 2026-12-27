@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -35,10 +35,18 @@
           <a href="#benefits">Benefits</a>
         </nav>
 
-        <div class="landing-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-landing-signin">Sign In</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-landing-get-started">Get Started</button>
-        </div>
+        
+          <div class="landing-actions">
+  <select id="landing-language" class="language-select" aria-label="Select language">
+    <option value="en">English</option>
+    <option value="hi">हिंदी</option>
+    <option value="hinglish">Hinglish</option>
+    <option value="mr">मराठी</option>
+  </select>
+
+  <button type="button" class="btn btn-ghost btn-sm" id="btn-landing-signin">Sign In</button>
+  <button type="button" class="btn btn-primary btn-sm" id="btn-landing-get-started">Get Started</button>
+</div>
       </div>
     </header>
 
@@ -254,7 +262,7 @@
         <div style="text-align:right;">
           <p style="margin:0;">Smart. Clear. Reliable.</p>
           <p style="opacity:0.75; margin-top:4px;">
-            © 2026 Briefly AI. All rights reserved.
+            Â© 2026 Briefly AI. All rights reserved.
           </p>
         </div>
       </div>
@@ -286,7 +294,7 @@
           <path d="M5 9v12h14V9" />
           <path d="M9 21v-7h6v7" />
         </svg>
-        <span>Back to Home</span>
+        <span data-i18n="backHome">Back to Home</span>
       </button>
 
       <nav class="sidebar-nav" aria-label="Workspace navigation">
@@ -299,7 +307,7 @@
               <rect x="14" y="14" width="7" height="7" />
               <rect x="3" y="14" width="7" height="7" />
             </svg>
-            Dashboard
+            <span data-i18n="dashboard">Dashboard</span>
           </span>
         </button>
         <button type="button" class="nav-item" data-view="analyzer">
@@ -308,7 +316,7 @@
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            Request Analyzer
+            <span data-i18n="analyzer">Request Analyzer</span>
           </span>
         </button>
 
@@ -320,7 +328,7 @@
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
-            Analysis Results
+            <span data-i18n="results">Analysis Results</span>
           </span>
           <span class="nav-count" id="nav-count-results">0</span>
         </button>
@@ -330,7 +338,7 @@
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
             </svg>
-            Brief Editor
+            <span data-i18n="editor">Brief Editor</span>
           </span>
         </button>
         <button type="button" class="nav-item" data-view="questions">
@@ -340,7 +348,7 @@
               <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
-            Client Questions
+            <span data-i18n="questions">Client Questions</span>
           </span>
           <span class="nav-count" id="nav-count-questions">0</span>
         </button>
@@ -349,12 +357,22 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-            Readiness Check
+            <span data-i18n="readiness">Readiness Check</span>
           </span>
         </button>
       </nav>
 
-      <div class="sidebar-footer" id="sidebar-user-area"></div>
+      <button
+  type="button"
+  class="theme-toggle"
+  id="btn-theme-toggle"
+  aria-pressed="false"
+>
+  <span class="theme-toggle-icon" aria-hidden="true">â˜¾</span>
+  <span id="theme-toggle-label">Switch to dark mode</span>
+</button>
+
+<div class="sidebar-footer" id="sidebar-user-area"></div>
     </aside>
 
     <div class="main-area">
@@ -369,10 +387,19 @@
           </button>
           <h1 class="topbar-title" id="topbar-title">Dashboard</h1>
         </div>
-        <div class="topbar-right">
-          <span id="db-status-badge" class="badge badge-indigo">Checking status...</span>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-topbar-new">+ New Analysis</button>
-        </div>
+        
+          <div class="topbar-right">
+  <span id="db-status-badge" class="badge badge-indigo">Checking status...</span>
+
+  <select id="workspace-language" class="language-select" aria-label="Select language">
+    <option value="en">English</option>
+    <option value="hi">हिंदी</option>
+    <option value="hinglish">Hinglish</option>
+    <option value="mr">मराठी</option>
+  </select>
+
+  <button type="button" class="btn btn-primary btn-sm" id="btn-topbar-new">+ New Analysis</button>
+</div>
       </header>
 
       <main class="workspace-content">
@@ -456,12 +483,16 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/analyzer.js"></script>
-  <script src="/js/results.js"></script>
-  <script src="/js/editor.js"></script>
-  <script src="/js/questions.js"></script>
-  <script src="/js/app.js"></script>
+ <script src="/js/api.js"></script>
+<script src="/js/i18n.js"></script>
+<script src="/js/analyzer.js"></script>
+<script src="/js/results.js"></script>
+<script src="/js/editor.js"></script>
+<script src="/js/questions.js"></script>
+<script src="/js/client-review.js"></script>
+<script src="/js/app.js"></script>
 </body>
 
 </html>
+
+

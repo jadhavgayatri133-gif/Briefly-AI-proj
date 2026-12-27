@@ -17,7 +17,16 @@ const analysisHistorySchema = new mongoose.Schema(
     },
     trigger: {
       type: String,
-      enum: ['Initial Save', 'Re-Analysis', 'Client Answer Added', 'Client Answer Updated', 'Client Answer Deleted', 'Manual Brief Edit', 'AI Review'],
+     enum: [
+  'Initial Save',
+  'Re-Analysis',
+  'Client Answer Added',
+  'Client Answer Updated',
+  'Client Answer Deleted',
+  'Manual Brief Edit',
+  'AI Review',
+  'Version Restored'
+],
       default: 'Initial Save'
     },
     analysisResults: {

@@ -17,6 +17,7 @@
     authMode: 'login',
     projects: [],
     dashboardStats: null,
+    analytics: null,
     activeProjectId: null,
     activeAnswers: [],
     currentAnalysis: null,
@@ -41,6 +42,65 @@
   const topbarTitle = document.getElementById('topbar-title');
   const authModal = document.getElementById('auth-modal');
   const consentModal = document.getElementById('consent-modal');
+    // ========================================================================
+  // Dark Mode - Round 3
+  // ========================================================================
+
+  const THEME_KEY = 'briefly_ai_theme';
+
+  function applyTheme(theme) {
+    const selectedTheme = theme === 'dark' ? 'dark' : 'light';
+
+    document.documentElement.setAttribute('data-theme', selectedTheme);
+
+    const toggleButton = document.getElementById('btn-theme-toggle');
+    const toggleLabel = document.getElementById('theme-toggle-label');
+    const toggleIcon = document.querySelector('.theme-toggle-icon');
+
+    if (toggleButton) {
+      toggleButton.setAttribute(
+        'aria-pressed',
+        String(selectedTheme === 'dark')
+      );
+    }
+
+    if (toggleLabel) {
+      toggleLabel.textContent = selectedTheme === 'dark'
+        ? 'Switch to light mode'
+        : 'Switch to dark mode';
+    }
+
+    if (toggleIcon) {
+      toggleIcon.textContent = selectedTheme === 'dark' ? '☀' : '☾';
+    }
+  }
+
+  function initializeTheme() {
+    let savedTheme = 'light';
+
+    try {
+      savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    } catch (error) {
+      console.warn('Theme preference could not be loaded.');
+    }
+
+    applyTheme(savedTheme);
+  }
+
+  function toggleTheme() {
+    const currentTheme =
+      document.documentElement.getAttribute('data-theme') || 'light';
+
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    applyTheme(newTheme);
+
+    try {
+      localStorage.setItem(THEME_KEY, newTheme);
+    } catch (error) {
+      console.warn('Theme preference could not be saved.');
+    }
+  }
 
   // ========================================================================
   // Navigation
@@ -155,6 +215,48 @@
   }
 
   // ========================================================================
+  // Open Saved Project
+  // ========================================================================
+
+  async function openProject(projectId) {
+    try {
+      showToast('Loading saved project...', 'info');
+
+      const result = await API.getProject(projectId);
+
+      if (!result.project) {
+        throw new Error('Saved project could not be loaded.');
+      }
+
+      state.activeProjectId = projectId;
+      state.activeAnswers = Array.isArray(result.answers)
+        ? result.answers
+        : [];
+
+      state.currentAnalysis = result.history?.[0] || null;
+      state.aiReviewResult = null;
+
+      if (!state.currentAnalysis) {
+        showToast('No analysis history found for this project.', 'warning');
+        return;
+      }
+
+      state.draftRequestText =
+        state.currentAnalysis.originalRequest || '';
+
+      navigate('results');
+      showToast('Project opened successfully.', 'success');
+
+    } catch (err) {
+      if (err.status === 401) {
+        handleLogout();
+      } else {
+        showToast(err.message || 'Could not open project.', 'error');
+      }
+    }
+  }
+
+  // ========================================================================
   // Sidebar
   // ========================================================================
 
@@ -210,17 +312,24 @@
 
   function renderActiveView() {
     const callbacks = {
+      onLoadVersions: handleLoadVersions,
+onCompareVersions: handleCompareVersions,
+onRestoreVersion: handleRestoreVersion,
       onNavigate: navigate,
       onAnalyze: handleAnalyze,
       onOpenSaveModal: openConsentModal,
       onRunAiReview: handleAiReview,
+      onProjectAssistant: handleProjectAssistant,
       onUpdateBrief: handleUpdateBrief,
       onDeleteProject: handleDeleteProject,
       onSaveQuestions: handleSaveQuestions,
       onAddAnswer: handleAddAnswer,
       onUpdateAnswer: handleUpdateAnswer,
       onDeleteAnswer: handleDeleteAnswer,
-      onCountsChanged: updateNavCounts
+onLoadVersions: handleLoadVersions,
+onCompareVersions: handleCompareVersions,
+onRestoreVersion: handleRestoreVersion,
+onCountsChanged: updateNavCounts
     };
 
     switch (state.activeView) {
@@ -282,6 +391,159 @@
       totalContradictions: 0
     };
 
+const analytics = state.analytics || {
+  totalProjects: 0,
+  averageReadiness: 0,
+  readyCount: 0,
+  needsClarificationCount: 0,
+  notReadyCount: 0,
+  totalConfirmed: 0,
+  totalUnclear: 0,
+  totalMissing: 0,
+  totalExcluded: 0,
+  readinessTrend: [],
+  recentActivity: []
+};
+
+const requirementTotal =
+  analytics.totalConfirmed +
+  analytics.totalUnclear +
+  analytics.totalMissing +
+  analytics.totalExcluded;
+
+const requirementBars = [
+  { label: 'Confirmed', value: analytics.totalConfirmed, color: '#16A34A' },
+  { label: 'Unclear', value: analytics.totalUnclear, color: '#D97706' },
+  { label: 'Missing', value: analytics.totalMissing, color: '#DC2626' },
+  { label: 'Excluded', value: analytics.totalExcluded, color: '#64748B' }
+];
+
+const analyticsMarkup = state.token ? `
+  <div class="analytics-section">
+    <div class="analytics-heading">
+      <div>
+        <h3 class="card-title">Project Analytics</h3>
+        <p class="card-subtitle">Insights from your saved project records</p>
+      </div>
+      <span class="analytics-live">Live Data</span>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="card analytics-card">
+        <p class="card-subtitle">Average Readiness</p>
+        <div class="analytics-score">
+          ${Math.round(analytics.averageReadiness)}%
+        </div>
+        <p class="field-hint">Across ${analytics.totalProjects} projects</p>
+      </div>
+
+      <div class="card analytics-card">
+        <p class="card-subtitle">Requirements Tracked</p>
+        <div class="analytics-score">${requirementTotal}</div>
+        <p class="field-hint">Across all saved briefs</p>
+      </div>
+
+      <div class="card analytics-card">
+        <p class="card-subtitle">Ready Projects</p>
+        <div class="analytics-score">${analytics.readyCount}</div>
+        <p class="field-hint">Ready to start</p>
+      </div>
+    </div>
+
+    <div class="analytics-grid analytics-details">
+      <div class="card">
+        <h3 class="card-title">Requirement Breakdown</h3>
+        <p class="card-subtitle">Classification of project requirements</p>
+
+        ${requirementBars.map(item => {
+          const width = requirementTotal
+            ? (item.value / requirementTotal) * 100
+            : 0;
+
+          return `
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-label">
+                <span>${item.label}</span>
+                <strong>${item.value}</strong>
+              </div>
+              <div class="analytics-bar-track">
+                <div class="analytics-bar-fill"
+                  style="width:${width}%;background:${item.color};">
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Readiness Distribution</h3>
+        <p class="card-subtitle">Current status of saved projects</p>
+
+        <div class="analytics-status-row">
+          <span class="badge badge-confirmed">Ready</span>
+          <strong>${analytics.readyCount}</strong>
+        </div>
+        <div class="analytics-status-row">
+          <span class="badge badge-unclear">Needs Clarification</span>
+          <strong>${analytics.needsClarificationCount}</strong>
+        </div>
+        <div class="analytics-status-row">
+          <span class="badge badge-missing">Not Ready</span>
+          <strong>${analytics.notReadyCount}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card analytics-history">
+      <h3 class="card-title">Readiness Progress</h3>
+      <p class="card-subtitle">Latest analysis history (maximum 12 records)</p>
+
+      ${analytics.readinessTrend.length
+        ? `<div class="analytics-trend">
+            ${analytics.readinessTrend.map(item => {
+              const score = Math.max(0, Math.min(100, Number(item.score) || 0));
+              return `
+                <div class="trend-item" title="${score}% readiness">
+                  <div class="trend-bar-wrap">
+                    <div class="trend-bar" style="height:${score}%;"></div>
+                  </div>
+                  <strong>${score}%</strong>
+                  <span>v${escapeHtml(item.version)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+        : '<div class="empty-state"><p>No analysis history available yet.</p></div>'
+      }
+    </div>
+
+    <div class="card analytics-history">
+      <h3 class="card-title">Recent Activity</h3>
+      <p class="card-subtitle">Latest project analysis updates</p>
+
+      ${analytics.recentActivity.length
+        ? analytics.recentActivity.map(item => {
+            const project = state.projects.find(
+              p => String(p._id) === String(item.projectId)
+            );
+
+            return `
+              <div class="analytics-activity">
+                <div>
+                  <strong>${escapeHtml(project?.projectTitle || 'Project')}</strong>
+                  <p class="field-hint">${escapeHtml(item.trigger)}</p>
+                </div>
+                <span class="field-hint">${escapeHtml(formatDate(item.date))}</span>
+              </div>
+            `;
+          }).join('')
+        : '<div class="empty-state"><p>No recent activity yet.</p></div>'
+      }
+    </div>
+  </div>
+` : '';
+
     const greeting = state.user?.name
       ? `Welcome back, ${escapeHtml(state.user.name)}`
       : 'Welcome to Briefly AI';
@@ -329,7 +591,12 @@
             ${state.token ? stats.needsClarificationCount : 0}
           </div>
         </div>
-
+<div class="kpi-card kpi-missing">
+  <div class="kpi-label">Not Ready Projects</div>
+  <div class="kpi-value">
+    ${state.token ? stats.notReadyCount : 0}
+  </div>
+</div>
         <div class="kpi-card kpi-missing">
           <div class="kpi-label">Open Contradictions</div>
           <div class="kpi-value">
@@ -337,7 +604,7 @@
           </div>
         </div>
       </div>
-
+${analyticsMarkup}
       <div class="card">
         <div class="card-header">
           <div>
@@ -728,49 +995,107 @@
       showToast(err.message || 'AI review failed.', 'error');
     }
   }
+  async function handleProjectAssistant(question = '') {
+    if (!state.activeProjectId) {
+      showToast('Please save the project first.', 'warning');
+      return;
+    }
 
+    try {
+      const res = await API.projectAssistant(state.activeProjectId, {
+        question
+      });
+
+      const assistant = res.assistant;
+      const suggestions = assistant?.suggestions;
+
+      const output = document.querySelector('#project-assistant-output');
+
+      if (!output) return;
+
+      if (!assistant?.available || assistant.usedFallback) {
+        output.textContent = assistant?.message ||
+          'AI Project Assistant is currently unavailable.';
+        return;
+      }
+
+      const sections = [
+        ['Summary', suggestions.summary ? [suggestions.summary] : []],
+        ['Feature Suggestions', suggestions.featureSuggestions],
+        ['Potential Risks', suggestions.potentialRisks],
+        ['Improvement Ideas', suggestions.improvementIdeas],
+        ['Next Steps', suggestions.nextSteps]
+      ];
+
+      output.innerHTML = sections.map(([title, items]) => `
+        <div style="margin-bottom:14px;">
+          <h4>${API.escapeHtml(title)}</h4>
+          ${
+            items.length
+              ? `<ul>${items.map(item =>
+                  `<li>${API.escapeHtml(item)}</li>`
+                ).join('')}</ul>`
+              : '<p>No suggestions available.</p>'
+          }
+        </div>
+      `).join('') + `
+        <p class="text-muted">
+          AI-generated suggestions only. Review before making project decisions.
+        </p>
+      `;
+
+    } catch (err) {
+      showToast(err.message || 'Project Assistant failed.', 'error');
+    }
+  }
   // ========================================================================
   // Dashboard API
   // ========================================================================
 
-  async function loadDashboardData() {
-    if (!state.token) return;
 
-    try {
-      const res = await API.listProjects();
 
-      state.projects = res.projects || [];
-      state.dashboardStats = res.stats || null;
+async function loadDashboardData() {
+  if (!state.token) return;
 
-      if (state.activeView === 'dashboard') {
-        renderDashboard(document.getElementById('view-dashboard'));
-      }
+  try {
+    const [projectsResult, analyticsResult] = await Promise.allSettled([
+      API.listProjects(),
+      API.getAnalytics()
+    ]);
 
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-      } else {
-        showToast(err.message, 'error');
-      }
+    if (projectsResult.status === 'rejected') {
+      throw projectsResult.reason;
+    }
+
+    const res = projectsResult.value;
+
+    state.projects = Array.isArray(res.projects) ? res.projects : [];
+    state.dashboardStats = res.stats || {
+      totalProjects: state.projects.length,
+      readyCount: 0,
+      needsClarificationCount: 0,
+      notReadyCount: 0,
+      totalContradictions: 0
+    };
+
+    state.analytics =
+      analyticsResult.status === 'fulfilled'
+        ? analyticsResult.value.analytics || null
+        : null;
+
+    if (state.activeView === 'dashboard') {
+      renderDashboard(document.getElementById('view-dashboard'));
+    }
+
+  } catch (err) {
+    if (err.status === 401) {
+      handleLogout();
+    } else {
+      showToast(err.message || 'Could not load projects.', 'error');
     }
   }
+}
 
-  async function openProject(id) {
-    try {
-      const res = await API.getProject(id);
-
-      state.activeProjectId = res.project._id;
-      state.currentAnalysis = res.project;
-      state.activeAnswers = res.answers || [];
-      state.aiReviewResult = null;
-      state.draftRequestText = res.project.originalRequest;
-
-      navigate('results');
-
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
 
   // ========================================================================
   // Save Project & Consent
@@ -859,7 +1184,63 @@
   // ========================================================================
   // Update Brief & Questions
   // ========================================================================
+async function handleLoadVersions() {
+  if (!state.activeProjectId) return [];
 
+  try {
+    const res = await API.getProjectVersions(state.activeProjectId);
+    return res.versions || [];
+  } catch (err) {
+    showToast(err.message || 'Could not load version history.', 'error');
+    return [];
+  }
+}
+
+async function handleCompareVersions(fromVersion, toVersion) {
+  if (!state.activeProjectId) return null;
+
+  try {
+    const res = await API.compareProjectVersions(
+      state.activeProjectId,
+      fromVersion,
+      toVersion
+    );
+
+    return res.comparison || null;
+  } catch (err) {
+    showToast(err.message || 'Could not compare versions.', 'error');
+    return null;
+  }
+}
+
+async function handleRestoreVersion(versionNumber) {
+  if (!state.activeProjectId) return;
+
+  const confirmed = window.confirm(
+    `Restore version ${versionNumber}? Your current brief will be saved as a new version in history.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const res = await API.restoreProjectVersion(
+      state.activeProjectId,
+      versionNumber
+    );
+
+    state.currentAnalysis = res.project;
+    state.activeAnswers = res.answers || [];
+    state.aiReviewResult = null;
+
+    showToast('Earlier version restored successfully.', 'success');
+
+    updateNavCounts();
+    loadDashboardData();
+    renderActiveView();
+  } catch (err) {
+    showToast(err.message || 'Could not restore this version.', 'error');
+  }
+}
   async function handleUpdateBrief(brief) {
     if (!state.activeProjectId) return;
 
@@ -1039,55 +1420,63 @@
     authModal.classList.remove('hidden');
   }
 
-  async function handleAuthSubmit(e) {
-    e.preventDefault();
 
-    const errBox = document.getElementById('auth-error');
-    const submitBtn = document.getElementById('btn-auth-submit');
+async function handleAuthSubmit(e) {
+  e.preventDefault();
 
-    errBox.classList.add('hidden');
+  const errBox = document.getElementById('auth-error');
+  const submitBtn = document.getElementById('btn-auth-submit');
 
-    const name =
-      document.getElementById('auth-name').value.trim();
+  errBox.classList.add('hidden');
 
-    const email =
-      document.getElementById('auth-email').value.trim();
+  const name = document.getElementById('auth-name').value.trim();
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
 
-    const password =
-      document.getElementById('auth-password').value;
+  submitBtn.disabled = true;
 
-    submitBtn.disabled = true;
-
-    try {
-      const res =
-        state.authMode === 'register'
-          ? await API.register({ name, email, password })
-          : await API.login({ email, password });
-
-      state.token = res.token;
-      state.user = res.user;
-
-      API.setSession(res.token, res.user);
+  try {
+    if (state.authMode === 'register') {
+      await API.register({ name, email, password });
 
       authModal.classList.add('hidden');
 
-      showToast(`Welcome, ${res.user.name}!`, 'success');
+      document.getElementById('auth-email').value = email;
+      document.getElementById('auth-password').value = '';
 
-      // Preserve the current page when signing in.
-      showWorkspace(
-        state.currentAnalysis ? state.activeView : 'dashboard'
+      showToast(
+        'Account created successfully! Please sign in.',
+        'success'
       );
 
-    } catch (err) {
-      errBox.textContent =
-        err.message || 'Authentication failed.';
-
-      errBox.classList.remove('hidden');
-
-    } finally {
-      submitBtn.disabled = false;
+      openAuthModal('login');
+      return;
     }
+
+    const res = await API.login({ email, password });
+
+    state.token = res.token;
+    state.user = res.user;
+
+    API.setSession(res.token, res.user);
+
+    authModal.classList.add('hidden');
+
+    showToast(`Welcome, ${res.user.name}!`, 'success');
+
+    showWorkspace(
+      state.currentAnalysis ? state.activeView : 'dashboard'
+    );
+
+  } catch (err) {
+    errBox.textContent = err.message || 'Authentication failed.';
+    errBox.classList.remove('hidden');
+
+  } finally {
+    submitBtn.disabled = false;
   }
+}
+
 
   // ========================================================================
   // Logout
@@ -1167,6 +1556,9 @@
   // ========================================================================
   // Workspace Events
   // ========================================================================
+    // Dark Mode Toggle
+  document.getElementById('btn-theme-toggle')
+    .addEventListener('click', toggleTheme);
 
   // Sidebar brand also returns to the landing page.
   document.getElementById('sidebar-brand')
@@ -1247,9 +1639,52 @@
   });
 
   // ========================================================================
-  // Initialize Application
+  // Multilingual Language Selector
   // ========================================================================
 
+  const landingLanguage = document.getElementById('landing-language');
+  const workspaceLanguage = document.getElementById('workspace-language');
+
+  function syncLanguageSelectors() {
+    const language = BrieflyI18n.getLanguage();
+
+    if (landingLanguage) {
+      landingLanguage.value = language;
+    }
+
+    if (workspaceLanguage) {
+      workspaceLanguage.value = language;
+    }
+  }
+
+  function handleLanguageChange(event) {
+    BrieflyI18n.setLanguage(event.target.value);
+  }
+
+  landingLanguage?.addEventListener('change', handleLanguageChange);
+  workspaceLanguage?.addEventListener('change', handleLanguageChange);
+
+  document.addEventListener('briefly:languageChanged', () => {
+  syncLanguageSelectors();
+
+  if (state.activeView === 'analyzer') {
+    const textarea = document.querySelector('#analyzer-textarea');
+
+    if (textarea) {
+      state.draftRequestText = textarea.value;
+    }
+
+    renderActiveView();
+  }
+});
+  // Restore previously selected language
+  BrieflyI18n.setLanguage(BrieflyI18n.getLanguage());
+  syncLanguageSelectors();
+
+  // ========================================================================
+  // Initialize Application
+  // ========================================================================
+  initializeTheme();
   checkHealth();
 
   if (state.token && state.user) {

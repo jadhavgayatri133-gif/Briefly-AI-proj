@@ -1,490 +1,483 @@
 # Briefly AI — Smart Project Requirement Analyzer
 
-> **From vague requests to clear project briefs.**  
-> Round 2 Competition Project • **Team Innovex** • **SVIT, Sinnar, Nashik**
+> **From vague requests to clear project briefs.**
+>
+> Round 1 • Round 2 • Round 3 Competition Project  
+> **Team Innovex | SVIT, Nashik**
 
-Briefly AI transforms vague, informal client project requests (from chat or email) into structured, editable, quote-verified project briefs. It is designed for freelancers, small development teams, designers, and student teams who want clarity before starting a project.
+Briefly AI is an AI-powered Smart Project Requirement Analyzer that transforms vague, incomplete, and unstructured client requests into clear, structured, and actionable project briefs.
 
-**Live Application:** https://briefly-ai-rtc9.onrender.com
+The platform helps developers, project managers, and teams understand client requirements, identify missing information, detect ambiguities and contradictions, communicate with clients, and prepare professional project documentation.
 
-**GitHub Repository:** https://github.com/shrutikaghadge40/Briefly-AI
-
----
-
-## 1. Problem Statement
-
-Clients often send incomplete requests such as:
-
-> "Build a modern website quickly. We will send the photos."
-
-This hides critical unknowns:
-
-- Required pages and screens
-- Essential features vs. exclusions
-- Meaning of vague terms (`modern`, `quickly`, `simple`, `ASAP`, etc.)
-- Exact deadline and budget
-- Responsibilities and completion criteria
-
-Briefly AI separates information into:
-
-1. **Confirmed** — Explicit details supported by exact verbatim source quotes.
-2. **Unclear** — Vague, subjective, or tentative details requiring clarification.
-3. **Missing** — Important details the client has not provided.
-4. **Excluded** — Features or requirements explicitly negated by the client.
-
-**Core Principle:** Never invent requirements.
+It combines rule-based Natural Language Processing, Google Gemini AI integration, multilingual analysis, collaborative review workflows, and project version management to improve the software requirement gathering process.
 
 ---
 
-## 2. Key Features & Signature Improvements
+## 🌐 Live Application
 
-### Signature Improvement 1: Quote Lock with Negation Awareness
-
-- Every `Confirmed` requirement must match an exact verbatim quote in either the **Original Request** or a verified **Client Answer**.
-- Detects negation and exclusion phrasing.
-- Detects uncertainty and deferral and classifies such requirements as `Unclear`.
-- Failed quote verification can never result in `Confirmed`.
-
-### Signature Improvement 2: Persistent Client Answer Loop
-
-- Users can submit, edit, and delete client answers saved in MongoDB.
-- Original client requests remain immutable and are never overwritten.
-- Client answers are treated as separate sources labeled `Client Answer`.
-- Updating answers automatically recalculates requirements, contradictions, readiness status, and the project brief while preserving manual edits.
-
-### Signature Improvement 3: Ready-to-Start Check & Contradiction Detection
-
-- Calculates real counts for Confirmed, Unclear, Missing, and Excluded items.
-- Flags contradictions in requirements, features, and budget.
-- Never displays `Ready to Start` when critical details remain unresolved or contradictions exist.
-
-### Additional Application Features
-
-- Responsive SaaS landing page, sidebar workspace dashboard, and Dark Mode toggle.
-- Multilingual interface supporting **English**, **Hindi**, **Hinglish**, and **Marathi** with instant switching and draft preservation.
-- Dashboard search and readiness-status filtering across saved projects.
-- Request Analyzer with character counter, validation, and example presets.
-- Source-highlighted Analysis Results with classification filter pills.
-- Editable 10-section Project Brief Editor with required-field validation and unsaved-changes protection.
-- Prioritized Client Questions (High / Medium / Low) with copy, edit, custom add, and answer loop.
-- Google Gemini-powered Second Reader and AI Project Assistant with automatic rule-based fallback.
-- Shared Project Review: add/remove team reviewers, post comments/suggestions, accept/reject suggestions, and generate 7-day public Client Approval links.
-- Project Brief Version History: automatic version snapshots, side-by-side requirement & field diff comparison, and version restore.
-- Dedicated A4 Print / PDF Brief Sheet export.
-- JWT and bcrypt-based user authentication with session-expiry handling.
-
-### Dashboard & Analytics
-
-- Dedicated workspace dashboard.
-- Total Projects statistics.
-- Ready Projects statistics.
-- In Progress Projects statistics.
-- Not Ready Projects statistics.
-- MongoDB-backed project statistics.
-- Dashboard updates based on saved project data.
-
-### PDF Export
-
-- Export analysis results using the browser's native Print functionality.
-- Print-friendly A4 layout.
-- Save analysis results as PDF through the browser's Print → Save as PDF option.
-
-### Security & Reliability
-
-- JWT-based authentication.
-- Password hashing using bcrypt.
-- Project ownership enforcement.
-- API rate limiting.
-- Helmet security headers.
-- Request validation and size limits.
-- XSS-safe rendering of user-provided content.
-- Centralized error handling and privacy-conscious logging.
-
----
-
-## 3. Technology Stack
-
-| Layer | Technology |
+| Resource | Link |
 |---|---|
-| Frontend | HTML5, CSS3, Vanilla JavaScript |
-| Backend | Node.js, Express.js |
-| Database | MongoDB Atlas, Mongoose ODM |
-| Primary Analysis | Modular JavaScript Rule Engine |
-| AI Integration | Google Gemini API (`@google/genai`) |
-| Authentication | JWT, bcryptjs |
-| Security | Helmet, CORS, express-rate-limit |
-| Testing | Jest, Supertest |
-| Deployment | Render |
+| Live Application | https://briefly-ai-clx0.onrender.com |
+| GitHub Repository | https://github.com/shrutikaghadge40/Briefly-AI |
 
 ---
 
-## 4. Project Structure
+# ✨ Core Features
+
+## 1. AI-Powered Requirement Analysis
+
+- Converts unstructured client requests into structured project requirements.
+- Identifies confirmed, unclear, missing, and excluded requirements.
+- Detects ambiguous statements and incomplete information.
+- Generates actionable project insights.
+- Uses rule-based NLP with optional Gemini AI assistance.
+
+## 2. Intelligent Requirement Classification
+
+Requirements are organized into four categories:
+
+- **Confirmed Requirements:** Clearly specified client requirements.
+- **Unclear Requirements:** Ambiguous or incomplete statements.
+- **Missing Requirements:** Important information not provided.
+- **Excluded Requirements:** Features or requirements explicitly rejected by the client.
+
+## 3. Requirement Readiness Assessment
+
+- Evaluates project requirement completeness.
+- Highlights unresolved questions.
+- Identifies important missing information.
+- Helps determine whether the project brief is ready to start.
+
+## 4. Quote Lock
+
+- Preserves original client statements.
+- Helps verify confirmed requirements against source text.
+- Supports negation and uncertainty awareness.
+- Reduces incorrect interpretation of client requirements.
+
+## 5. Client Questions & Answer Loop
+
+- Generates clarification questions for unclear requirements.
+- Allows client answers to be incorporated into project analysis.
+- Supports iterative requirement clarification.
+- Helps improve the completeness of the project brief.
+
+## 6. Contradiction Detection
+
+- Identifies conflicting requirement statements.
+- Highlights inconsistencies in project scope.
+- Helps prevent unresolved contradictions from being treated as confirmed requirements.
+
+## 7. Professional Brief Editor
+
+- Edit generated project briefs.
+- Refine requirement descriptions.
+- Organize project information.
+- Save updated project briefs.
+
+## 8. Dashboard & Project Management
+
+- Centralized dashboard.
+- Project analytics and readiness information.
+- Search and access saved projects.
+- Manage project analysis and documentation.
+
+## 9. Gemini AI Second Reader
+
+- Provides an additional AI-based review.
+- Helps verify requirement analysis.
+- Identifies potentially unsupported or incorrect interpretations.
+- Complements the rule-based analysis engine.
+
+## 10. AI Project Assistant
+
+- Provides AI-assisted project guidance.
+- Helps users understand project requirements.
+- Supports requirement clarification and project planning.
+
+## 11. PDF Export
+
+- Export project briefs and analysis results.
+- Generate shareable project documentation.
+
+## 12. Modern User Interface
+
+- Professional SaaS-style interface.
+- Responsive layouts.
+- Indigo, violet, and white visual theme.
+- Dark mode.
+- Multilingual interface.
+- Improved navigation and usability.
+
+---
+
+# 🚀 Round 3 — Three Major Improvements
+
+Round 2 focused on making Briefly AI more intelligent, collaborative, and reliable for real-world project requirement management.
+
+## Improvement 1: Multilingual Client Request Analysis
+
+Enhanced requirement analysis for multilingual client communication.
+
+**Key Capabilities:**
+- Supports English, Hindi, Hinglish, and Marathi.
+- Analyzes client requests written in different languages.
+- Uses rule-based NLP for requirement classification.
+- Preserves original-script client quotes.
+- Identifies Confirmed, Unclear, Missing, and Excluded requirements.
+- Improves language-aware requirement interpretation.
+
+## Improvement 2: Shared Project Review & Client Approval System
+
+Introduced a collaborative project review and approval workflow.
+
+**Key Capabilities:**
+- Shared project review.
+- Reviewer comments and correction suggestions.
+- Collaborative feedback workflow.
+- Client approval process.
+- Client change-request workflow.
+- Helps maintain communication between project teams and clients.
+
+## Improvement 3: Project Brief Version History
+
+Introduced version tracking for project briefs.
+
+**Key Capabilities:**
+- Maintains project brief versions.
+- Tracks changes between versions.
+- Compares Added, Removed, and Modified requirements.
+- Allows users to review previous versions.
+- Supports restoring an earlier project version.
+
+---
+
+# 🚀 Round 3 — Extra Major Improvement Areas
+
+Round 3 focused on completing and integrating the Round 2 improvements, improving application reliability, and preparing Briefly AI for a more professional real-world experience.
+
+## Improvement 1: Feature Completion & Integration
+
+- Completed and integrated the three major Round 2 improvements.
+- Improved existing requirement analysis workflows.
+- Completed pending project features.
+- Improved integration between analysis, collaboration, approval, and version history.
+- Refined project workflows and feature consistency.
+
+## Improvement 2: Reliability & Error Handling
+
+- Improved backend error handling.
+- Improved database connectivity and application stability.
+- Refined API and application error responses.
+- Addressed bugs discovered during development and testing.
+- Improved reliability across important project workflows.
+
+## Improvement 3: UI/UX, Testing & Documentation
+
+**UI/UX Improvements**
+- Improved professional interface and responsive layouts.
+- Refined landing page, dashboard, and application navigation.
+- Improved multilingual interface integration.
+- Enhanced overall user experience.
+
+**End-to-End Testing**
+- Tested important application workflows.
+- Performed bug fixes and regression checks.
+- Improved automated test coverage using Jest and Supertest.
+- Verified important frontend and backend integrations.
+
+**Documentation**
+- Updated project README.
+- Documented installation and configuration.
+- Added technology stack and architecture information.
+- Improved setup and project documentation.
+
+---
+
+# 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| HTML5 | Frontend structure |
+| CSS3 | Styling and responsive UI |
+| JavaScript | Frontend functionality and NLP |
+| Node.js | Backend runtime |
+| Express.js | Backend framework and REST APIs |
+| MongoDB Atlas | Cloud database |
+| Mongoose | Database modeling |
+| Google Gemini API | AI-assisted analysis |
+| JWT | Authentication |
+| Jest | Automated testing |
+| Supertest | API testing |
+| Render | Cloud deployment |
+| Git & GitHub | Version control |
+
+---
+
+# 🏗️ System Architecture
+
+```text
+                  USER
+                    |
+                    v
+            BRIEFLY AI FRONTEND
+             HTML / CSS / JS
+                    |
+                    v
+             EXPRESS.JS SERVER
+                    |
+          +---------+----------+
+          |                    |
+          v                    v
+    RULE-BASED NLP         GEMINI AI
+      ANALYSIS             SECOND READER
+          |                    |
+          +---------+----------+
+                    |
+                    v
+            REQUIREMENT ENGINE
+                    |
+                    v
+        STRUCTURED REQUIREMENTS
+                    |
+       +------------+------------+
+       |            |            |
+       v            v            v
+   CONFIRMED     UNCLEAR      MISSING
+   REQUIREMENTS  REQUIREMENTS REQUIREMENTS
+       |            |
+       v            v
+   BRIEF EDITOR  CLIENT ANSWER LOOP
+       |
+       v
+  PROJECT MANAGEMENT
+       |
+       +-------------------------+
+       |            |            |
+       v            v            v
+  COLLABORATION  APPROVAL   VERSION HISTORY
+       |
+       v
+   MONGODB ATLAS
+```
+
+---
+
+# 📁 Project Structure
 
 ```text
 Briefly-AI/
+│
 ├── client/
 │   ├── index.html
 │   ├── css/
 │   │   └── style.css
 │   └── js/
-│       ├── api.js
+│       ├── app.js
 │       ├── i18n.js
-│       ├── analyzer.js
 │       ├── results.js
-│       ├── editor.js
-│       ├── questions.js
-│       ├── client-review.js
-│       └── app.js
+│       └── ...
+│
 ├── server/
-│   ├── app.js
-│   ├── server.js
 │   ├── config/
-│   │   ├── db.js
-│   │   └── env.js
-│   ├── models/
-│   │   ├── User.js
-│   │   ├── Project.js
-│   │   ├── ProjectVersion.js
-│   │   ├── ClientAnswer.js
-│   │   └── AnalysisHistory.js
-│   ├── routes/
-│   │   ├── healthRoutes.js
-│   │   ├── authRoutes.js
-│   │   ├── analysisRoutes.js
-│   │   └── projectRoutes.js
 │   ├── controllers/
-│   │   ├── healthController.js
-│   │   ├── authController.js
-│   │   ├── analysisController.js
-│   │   ├── collaborationController.js
-│   │   └── projectController.js
-│   ├── services/
-│   │   ├── analysisService.js
-│   │   ├── collaborationService.js
-│   │   ├── geminiService.js
-│   │   └── projectService.js
-│   ├── engine/
-│   │   ├── ruleEngine.js
-│   │   ├── quoteVerifier.js
-│   │   └── readinessChecker.js
 │   ├── middleware/
-│   │   ├── authMiddleware.js
-│   │   ├── errorHandler.js
-│   │   ├── rateLimiter.js
-│   │   └── validator.js
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── tests/
 │   ├── utils/
-│   │   ├── logger.js
-│   │   └── textUtils.js
-│   └── tests/
-│       ├── api.test.js
-│       ├── collaborationAndVersion.test.js
-│       ├── geminiService.test.js
-│       ├── models.test.js
-│       ├── quoteVerifier.test.js
-│       ├── readinessChecker.test.js
-│       └── ruleEngine.test.js
-├── .env.example
-├── .gitignore
+│   └── server.js
+│
 ├── package.json
-├── render.yaml
+├── package-lock.json
+├── .gitignore
 └── README.md
 ```
 
----
-
-## 5. Database Schema Overview
-
-- **Users:** `name`, `email` (unique indexed), `passwordHash`, timestamps.
-- **Projects:** `userId`, `projectTitle`, `originalRequest`, `projectOverview`, `confirmedRequirements`, `unclearRequirements`, `missingRequirements`, `excludedRequirements`, `deliverables`, `brief`, `questions`, `readinessStatus`, `contradictions`, `vagueTerms`, `consentAccepted`, `analysisVersion`, timestamps.
-- **ClientAnswers:** `projectId`, `userId`, `questionId`, `answerText`, `sourceType`, timestamps.
-- **AnalysisHistory:** `projectId`, `analysisVersion`, `trigger`, `analysisResults`, timestamps.
+*This is a high-level structure. Refer to the repository for the complete current file structure.*
 
 ---
 
-## 6. REST API Endpoints
+# ⚙️ Installation & Setup
 
-| Method | Endpoint | Authentication | Description |
-|---|---|---|---|
-| GET | `/api/health` | Public | Server and service health status |
-| POST | `/api/auth/register` | Public | Register a new user |
-| POST | `/api/auth/login` | Public | Sign in and receive JWT |
-| GET | `/api/auth/me` | Bearer JWT | Get current signed-in user |
-| POST | `/api/analyze` | Public | Run rule-based analysis and Quote Lock |
-| POST | `/api/ai-review` | Public | Run optional Gemini Second Reader |
-| POST | `/api/projects` | Bearer JWT | Save a new project |
-| GET | `/api/projects` | Bearer JWT | List user's projects and dashboard statistics |
-| GET | `/api/projects/analytics` | Bearer JWT | Fetch project analytics, trends, and activity |
-| GET | `/api/projects/:id` | Bearer JWT | Fetch a project, answers, and history |
-| PUT | `/api/projects/:id` | Bearer JWT | Update project information or re-analyze |
-| DELETE | `/api/projects/:id` | Bearer JWT | Delete a project and related records |
-| POST | `/api/projects/:id/assistant` | Bearer JWT | Run AI Project Assistant on a saved project |
-| POST | `/api/projects/:id/answers` | Bearer JWT | Add a client answer |
-| PUT | `/api/projects/:id/answers/:answerId` | Bearer JWT | Edit a client answer |
-| DELETE | `/api/projects/:id/answers/:answerId` | Bearer JWT | Delete a client answer |
-| GET | `/api/projects/:id/versions` | Bearer JWT | List saved project brief versions |
-| GET | `/api/projects/:id/versions/compare` | Bearer JWT | Compare two project versions (`?from=&to=`) |
-| POST | `/api/projects/:id/versions/:versionNumber/restore` | Bearer JWT | Restore a previous project brief version |
-| POST | `/api/projects/:id/collaborators` | Bearer JWT | Add a registered team reviewer by email |
-| GET | `/api/projects/:id/collaborators` | Bearer JWT | List project collaborators |
-| DELETE | `/api/projects/:id/collaborators/:userId` | Bearer JWT | Remove a team reviewer |
-| GET | `/api/projects/:id/shared` | Bearer JWT | View shared project summary (owner or reviewer) |
-| GET | `/api/projects/:id/reviews` | Bearer JWT | List review comments and suggestions |
-| POST | `/api/projects/:id/reviews` | Bearer JWT | Add a review comment or suggestion |
-| PATCH | `/api/projects/:id/reviews/:commentId` | Bearer JWT | Accept, reject, or reopen a review comment |
-| POST | `/api/projects/:id/client-review-link` | Bearer JWT | Generate a 7-day public client approval link |
-| GET | `/api/client-review/:token` | Public | Fetch project brief for client review |
-| POST | `/api/client-review/:token/decision` | Public | Submit client approval or change request |
+## Prerequisites
 
-### Request & Response Examples
-
-**`POST /api/analyze`** (supports English, Hindi, Hinglish, and Marathi requests):
-
-```json
-{
-  "requestText": "Hume ek portfolio website banwani hai. Contact form chahiye. Payment nahi chahiye."
-}
-```
-
-Response (`200 OK`):
-
-```json
-{
-  "success": true,
-  "analysis": {
-    "requestLanguage": "hinglish",
-    "projectTitle": "Portfolio website",
-    "confirmedRequirements": [
-      { "topic": "Project Type", "extractedInfo": "Portfolio website", "classification": "Confirmed" },
-      { "topic": "Features", "extractedInfo": "Contact form", "classification": "Confirmed" }
-    ],
-    "excludedRequirements": [
-      { "topic": "Features", "extractedInfo": "Payment integration", "classification": "Excluded" }
-    ],
-    "readinessStatus": { "status": "Needs Clarification", "score": 35 }
-  }
-}
-```
-
-**`POST /api/projects/:id/client-review-link`** (Bearer JWT, Owner only):
-
-```json
-{
-  "clientEmail": "client@example.com"
-}
-```
-
-Response (`201 Created`):
-
-```json
-{
-  "success": true,
-  "message": "Client review link created.",
-  "reviewUrl": "http://localhost:5000/?clientReview=<64-char-token>"
-}
-```
-
----
-
-## 7. Local Setup & Installation
-
-### Prerequisites
-
-- Node.js `>= 18.0.0`
+- Node.js
 - npm
 - MongoDB Atlas account
-- Google AI Studio Gemini API key (optional)
+- Google Gemini API key (for Gemini-powered features)
 
-### Installation
+## 1. Clone the Repository
 
-1. Clone the repository:
+```bash
+git clone https://github.com/shrutikaghadge40/Briefly-AI.git
+```
 
-   ```bash
-   git clone https://github.com/shrutikaghadge40/Briefly-AI.git
-   ```
+## 2. Navigate to the Project
 
-2. Navigate to the project directory:
+```bash
+cd Briefly-AI
+```
 
-   ```bash
-   cd Briefly-AI
-   ```
+## 3. Install Dependencies
 
-3. Install dependencies:
+```bash
+npm install
+```
 
-   ```bash
-   npm install
-   ```
+## 4. Configure Environment Variables
 
-4. Create a `.env` file using `.env.example` as a reference.
+Create a `.env` file in the project root.
 
-   ```bash
-   cp .env.example .env
-   ```
+```env
+NODE_ENV=development
+PORT=5000
 
-5. Configure your environment variables:
+MONGODB_URI=your_mongodb_connection_string
 
-   ```env
-   PORT=5000
-   NODE_ENV=development
-   MONGODB_URI=your_mongodb_connection_string
-   GEMINI_API_KEY=your_gemini_api_key
-   GEMINI_MODEL=gemini-2.5-flash
-   JWT_SECRET=your_strong_random_secret
-   JWT_EXPIRES_IN=7d
-   CLIENT_URL=http://localhost:5000
-   ```
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
 
-6. Start the development server:
+JWT_SECRET=your_secure_jwt_secret
+JWT_EXPIRES_IN=7d
 
-   ```bash
-   npm run dev
-   ```
+CLIENT_URL=http://localhost:5000
+```
 
-   Or run the production server:
+Replace placeholder values with your own configuration.
 
-   ```bash
-   npm start
-   ```
+**Security Note:** Never upload `.env`, database credentials, API keys, or JWT secrets to GitHub.
 
-7. Open your browser:
+## 5. Start the Application
 
-   ```text
-   http://localhost:5000
-   ```
+```bash
+npm start
+```
 
-### MongoDB Atlas Setup
+Open the application:
 
-1. Create a MongoDB Atlas account.
-2. Create a database cluster and database user.
-3. Configure Network Access to allow your development IP.
-4. For Render, allow the outbound IP ranges listed in your Render service's Connect section.
-5. Add your MongoDB connection string to `MONGODB_URI`.
-
-### Gemini API Setup
-
-1. Visit [Google AI Studio](https://aistudio.google.com/).
-2. Generate a Gemini API key.
-3. Add it to `GEMINI_API_KEY` in your backend environment.
-4. Keep the API key private and never expose it in frontend code or GitHub.
-
-If Gemini is not configured or temporarily unavailable, the application can use its rule-based analysis functionality.
+```text
+http://localhost:5000
+```
 
 ---
 
-## 8. Running Tests
+# 🧪 Testing
 
-Run the complete test suite:
+Briefly AI uses Jest and Supertest for automated testing.
+
+Run the test suite:
 
 ```bash
 npm test
 ```
 
-### Verified Test Results
+Check server syntax:
 
-**Latest verified result:**
+```bash
+node --check server/server.js
+```
 
-- Test Suites: 7 passed
-- Tests: 43 passed
-- Snapshots: 0
-- Result: All tests passed successfully.
-
-### Testing Coverage
-
-- Requirement classification.
-- Vague-term detection.
-- Missing requirement detection.
-- Negation and exclusion detection.
-- Uncertainty and deferral detection.
-- Exact quote verification.
-- Contradiction detection.
-- Readiness status validation.
-- Gemini Second Reader parsing and fallback.
-- Mongoose schema validation.
-- Express API endpoints and validation errors.
+Testing covers important backend functionality and application workflows. Refer to the latest test execution for the current passing test count.
 
 ---
 
-## 9. Deployment on Render
+# 🚀 Deployment
 
-Briefly AI is deployed using Render and MongoDB Atlas.
+Briefly AI is deployed using Render with MongoDB Atlas as its cloud database.
 
-**Live Application:** https://briefly-ai-rtc9.onrender.com
+| Configuration | Value |
+|---|---|
+| Hosting Platform | Render |
+| Runtime | Node.js |
+| Branch | main |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Database | MongoDB Atlas |
+| AI Integration | Google Gemini API |
 
-### Deployment Configuration
+**Live URL:**  
+https://briefly-ai-clx0.onrender.com
 
-- Hosting Platform: Render
-- Runtime: Node.js
-- Build Command: `npm install`
-- Start Command: `npm start`
-- Health Check: `/api/health`
-- Database: MongoDB Atlas
-- AI Integration: Google Gemini API
+**Health Check:**  
+https://briefly-ai-clx0.onrender.com/api/health
 
-### Required Environment Variables
-
-Configure these variables in the Render dashboard:
-
-- `MONGODB_URI`
-- `GEMINI_API_KEY`
-- `GEMINI_MODEL`
-- `JWT_SECRET`
-- `CLIENT_URL`
-- `NODE_ENV`
-
-Never commit `.env` files, database credentials, JWT secrets, or API keys to GitHub.
+Required environment variables must be configured in Render's Environment settings.
 
 ---
 
-## 10. Privacy & Security
+# 🔐 Security & Data Management
 
-- Password hashing using `bcryptjs`.
-- JWT authentication with project ownership checks.
-- Helmet security headers and Content Security Policy.
-- Request body size limits (`256kb`).
-- API rate limiting using `express-rate-limit`.
-- XSS-safe HTML escaping for user-provided content.
-- Privacy-conscious logging that avoids exposing sensitive data.
-- Explicit user consent before saving client requests.
-- Permanent delete functionality for projects and associated records.
-- Backend-only storage of Gemini API credentials.
+- Environment-based configuration.
+- JWT-based authentication.
+- Password hashing.
+- Protected backend routes.
+- Database-backed project persistence.
+- Server-side validation.
+- Sensitive configuration kept outside source control.
 
 ---
 
-## 11. Limitations
+# 🎯 Problem Statement
 
-- The rule-based engine uses deterministic patterns and context windows; highly nuanced domain-specific phrasing may require human review or the optional Gemini Second Reader.
-- Multi-clause sarcasm and indirect contradictions across long paragraphs may be classified conservatively.
-- Persistent project saving and the Client Answer Loop require a configured MongoDB connection.
-- Gemini-powered features require a valid API key and available API service.
-- The free Render instance may spin down after inactivity, causing delays on the first request.
+In software development, clients often describe their requirements in vague, incomplete, or unstructured ways.
 
----
+This can lead to:
+- Misunderstandings between clients and developers.
+- Missing or conflicting requirements.
+- Repeated clarification discussions.
+- Incorrect project estimates.
+- Scope changes and development delays.
 
-## 12. Common Errors & Troubleshooting
-
-- **MongoDB connection failed (`ECONNREFUSED` or `503 Database is not connected`)**: Ensure `MONGODB_URI` is set in `.env` and your current IP address is whitelisted in MongoDB Atlas Network Access.
-- **Gemini AI fallback active**: Verify `GEMINI_API_KEY` is configured in `.env`. The rule-based analyzer and Quote Lock continue working even without Gemini.
-- **401 Unauthorized / Session Expired**: Sign in again to refresh your Bearer JWT token.
-- **CORS error in production**: Add your frontend origin to `CLIENT_URL` in `.env` (comma-separated for multiple origins).
+Briefly AI addresses these challenges by transforming unclear client requests into structured requirements, identifying missing information, supporting clarification workflows, and generating professional project briefs.
 
 ---
 
-## 13. Team Innovex
+# 💡 Project Objectives
 
-**College:** SVIT, Sinnar, Nashik
-
-- **Shrutika Ghadge** — Team Leader & Backend Developer
-- **Gayatri Jadhav** — Frontend Developer
-- **Rabjeet Kaur Digwa** — AI Integration Developer
-- **Rajeshwari Kokane** — Research & Documentation
+- Simplify software requirement gathering.
+- Improve communication between clients and developers.
+- Identify missing and ambiguous requirements.
+- Support multilingual client communication.
+- Detect contradictions in project requirements.
+- Improve project readiness assessment.
+- Enable collaborative review and approval.
+- Maintain project brief version history.
+- Generate structured and professional documentation.
 
 ---
 
-## Project Links
+# 🔮 Future Scope
 
-- **Live Website:** https://briefly-ai-rtc9.onrender.com
+- Support for additional regional and international languages.
+- More advanced AI-based requirement recommendations.
+- Enhanced real-time collaboration.
+- Advanced analytics and reporting.
+- Additional document export formats.
+- Further improvements in automated requirement verification.
+
+---
+
+# 👥 Team Innovex
+
+**Project:** Briefly AI — Smart Project Requirement Analyzer  
+**Institution:** SVIT, Sinnar, Nashik  
+**Competition:** Round 1, Round 2 & Round 3
+
+---
+
+# 📌 Important Links
+
+- **Live Application:** https://briefly-ai-clx0.onrender.com
 - **GitHub Repository:** https://github.com/shrutikaghadge40/Briefly-AI
-- **Latest Source Code:** https://github.com/shrutikaghadge40/Briefly-AI/tree/feature/advanced-briefly-ai
 
 ---
 
-**Briefly AI — Turning vague ideas into clear, actionable project requirements.**
+<p align="center">
+  <b>Briefly AI — From Vague Requests to Clear Project Briefs.</b>
+  <br><br>
+  Built with ❤️ by Team Innovex
+  <br>
+  SVIT,Nashik
+</p>

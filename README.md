@@ -60,18 +60,18 @@ Briefly AI separates information into:
 
 ### Additional Application Features
 
-- Responsive SaaS landing page and sidebar workspace dashboard.
+- Responsive SaaS landing page, sidebar workspace dashboard, and Dark Mode toggle.
+- Multilingual interface supporting **English**, **Hindi**, **Hinglish**, and **Marathi** with instant switching and draft preservation.
+- Dashboard search and readiness-status filtering across saved projects.
 - Request Analyzer with character counter, validation, and example presets.
 - Source-highlighted Analysis Results with classification filter pills.
-- Editable 10-section Project Brief Editor.
-- Prioritized Client Questions (High / Medium / Low).
-- Copy, edit, custom add, and save options for client questions.
-- Google Gemini-powered Second Reader for additional analysis.
-- Strict Quote Lock filtering for AI-generated suggestions.
-- Automatic rule-based fallback when the Gemini service is unavailable.
-- AI Project Assistant for project-related guidance and assistance.
-- JWT and bcrypt-based user authentication.
-- Consent-based project saving and persistent project management.
+- Editable 10-section Project Brief Editor with required-field validation and unsaved-changes protection.
+- Prioritized Client Questions (High / Medium / Low) with copy, edit, custom add, and answer loop.
+- Google Gemini-powered Second Reader and AI Project Assistant with automatic rule-based fallback.
+- Shared Project Review: add/remove team reviewers, post comments/suggestions, accept/reject suggestions, and generate 7-day public Client Approval links.
+- Project Brief Version History: automatic version snapshots, side-by-side requirement & field diff comparison, and version restore.
+- Dedicated A4 Print / PDF Brief Sheet export.
+- JWT and bcrypt-based user authentication with session-expiry handling.
 
 ### Dashboard & Analytics
 
@@ -128,10 +128,12 @@ Briefly-AI/
 │   │   └── style.css
 │   └── js/
 │       ├── api.js
+│       ├── i18n.js
 │       ├── analyzer.js
 │       ├── results.js
 │       ├── editor.js
 │       ├── questions.js
+│       ├── client-review.js
 │       └── app.js
 ├── server/
 │   ├── app.js
@@ -142,6 +144,7 @@ Briefly-AI/
 │   ├── models/
 │   │   ├── User.js
 │   │   ├── Project.js
+│   │   ├── ProjectVersion.js
 │   │   ├── ClientAnswer.js
 │   │   └── AnalysisHistory.js
 │   ├── routes/
@@ -153,9 +156,11 @@ Briefly-AI/
 │   │   ├── healthController.js
 │   │   ├── authController.js
 │   │   ├── analysisController.js
+│   │   ├── collaborationController.js
 │   │   └── projectController.js
 │   ├── services/
 │   │   ├── analysisService.js
+│   │   ├── collaborationService.js
 │   │   ├── geminiService.js
 │   │   └── projectService.js
 │   ├── engine/
@@ -172,6 +177,7 @@ Briefly-AI/
 │   │   └── textUtils.js
 │   └── tests/
 │       ├── api.test.js
+│       ├── collaborationAndVersion.test.js
 │       ├── geminiService.test.js
 │       ├── models.test.js
 │       ├── quoteVerifier.test.js
@@ -207,12 +213,75 @@ Briefly-AI/
 | POST | `/api/ai-review` | Public | Run optional Gemini Second Reader |
 | POST | `/api/projects` | Bearer JWT | Save a new project |
 | GET | `/api/projects` | Bearer JWT | List user's projects and dashboard statistics |
+| GET | `/api/projects/analytics` | Bearer JWT | Fetch project analytics, trends, and activity |
 | GET | `/api/projects/:id` | Bearer JWT | Fetch a project, answers, and history |
-| PUT | `/api/projects/:id` | Bearer JWT | Update project information |
-| DELETE | `/api/projects/:id` | Bearer JWT | Delete a project |
+| PUT | `/api/projects/:id` | Bearer JWT | Update project information or re-analyze |
+| DELETE | `/api/projects/:id` | Bearer JWT | Delete a project and related records |
+| POST | `/api/projects/:id/assistant` | Bearer JWT | Run AI Project Assistant on a saved project |
 | POST | `/api/projects/:id/answers` | Bearer JWT | Add a client answer |
 | PUT | `/api/projects/:id/answers/:answerId` | Bearer JWT | Edit a client answer |
 | DELETE | `/api/projects/:id/answers/:answerId` | Bearer JWT | Delete a client answer |
+| GET | `/api/projects/:id/versions` | Bearer JWT | List saved project brief versions |
+| GET | `/api/projects/:id/versions/compare` | Bearer JWT | Compare two project versions (`?from=&to=`) |
+| POST | `/api/projects/:id/versions/:versionNumber/restore` | Bearer JWT | Restore a previous project brief version |
+| POST | `/api/projects/:id/collaborators` | Bearer JWT | Add a registered team reviewer by email |
+| GET | `/api/projects/:id/collaborators` | Bearer JWT | List project collaborators |
+| DELETE | `/api/projects/:id/collaborators/:userId` | Bearer JWT | Remove a team reviewer |
+| GET | `/api/projects/:id/shared` | Bearer JWT | View shared project summary (owner or reviewer) |
+| GET | `/api/projects/:id/reviews` | Bearer JWT | List review comments and suggestions |
+| POST | `/api/projects/:id/reviews` | Bearer JWT | Add a review comment or suggestion |
+| PATCH | `/api/projects/:id/reviews/:commentId` | Bearer JWT | Accept, reject, or reopen a review comment |
+| POST | `/api/projects/:id/client-review-link` | Bearer JWT | Generate a 7-day public client approval link |
+| GET | `/api/client-review/:token` | Public | Fetch project brief for client review |
+| POST | `/api/client-review/:token/decision` | Public | Submit client approval or change request |
+
+### Request & Response Examples
+
+**`POST /api/analyze`** (supports English, Hindi, Hinglish, and Marathi requests):
+
+```json
+{
+  "requestText": "Hume ek portfolio website banwani hai. Contact form chahiye. Payment nahi chahiye."
+}
+```
+
+Response (`200 OK`):
+
+```json
+{
+  "success": true,
+  "analysis": {
+    "requestLanguage": "hinglish",
+    "projectTitle": "Portfolio website",
+    "confirmedRequirements": [
+      { "topic": "Project Type", "extractedInfo": "Portfolio website", "classification": "Confirmed" },
+      { "topic": "Features", "extractedInfo": "Contact form", "classification": "Confirmed" }
+    ],
+    "excludedRequirements": [
+      { "topic": "Features", "extractedInfo": "Payment integration", "classification": "Excluded" }
+    ],
+    "readinessStatus": { "status": "Needs Clarification", "score": 35 }
+  }
+}
+```
+
+**`POST /api/projects/:id/client-review-link`** (Bearer JWT, Owner only):
+
+```json
+{
+  "clientEmail": "client@example.com"
+}
+```
+
+Response (`201 Created`):
+
+```json
+{
+  "success": true,
+  "message": "Client review link created.",
+  "reviewUrl": "http://localhost:5000/?clientReview=<64-char-token>"
+}
+```
 
 ---
 
@@ -313,8 +382,8 @@ npm test
 
 **Latest verified result:**
 
-- Test Suites: 6 passed
-- Tests: 31 passed
+- Test Suites: 7 passed
+- Tests: 43 passed
 - Snapshots: 0
 - Result: All tests passed successfully.
 
@@ -390,7 +459,16 @@ Never commit `.env` files, database credentials, JWT secrets, or API keys to Git
 
 ---
 
-## 12. Team Innovex
+## 12. Common Errors & Troubleshooting
+
+- **MongoDB connection failed (`ECONNREFUSED` or `503 Database is not connected`)**: Ensure `MONGODB_URI` is set in `.env` and your current IP address is whitelisted in MongoDB Atlas Network Access.
+- **Gemini AI fallback active**: Verify `GEMINI_API_KEY` is configured in `.env`. The rule-based analyzer and Quote Lock continue working even without Gemini.
+- **401 Unauthorized / Session Expired**: Sign in again to refresh your Bearer JWT token.
+- **CORS error in production**: Add your frontend origin to `CLIENT_URL` in `.env` (comma-separated for multiple origins).
+
+---
+
+## 13. Team Innovex
 
 **College:** SVIT, Sinnar, Nashik
 

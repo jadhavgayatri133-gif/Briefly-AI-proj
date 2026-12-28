@@ -22,7 +22,16 @@ const NEGATION_PATTERNS = [
   /\bnever\b/i,
   /\bwon['’]?t\s+(?:need|have|include)\b/i,
   /\bwill\s+not\s+(?:need|have|include)\b/i,
-  /\bunnecessary\b/i
+  /\bunnecessary\b/i,
+  // Hinglish negations
+  /\b(?:nahi|nhi)\s+(?:chahiye|chaahiye|hoga|hogi|lagta|zaroorat|jarurat|karna|chahie)\b/i,
+  /\b(?:zaroorat|jarurat|need)\s+(?:nahi|nhi)\b/i,
+  /\b(?:chahiye|chaahiye)\s+(?:nahi|nhi)\b/i,
+  /\bbina\b/i,
+  /\bexclude\s+karo\b/i,
+  /\bskip\s+karo\b/i,
+  // Hindi & Marathi negations (Devanagari — avoid \b)
+  /(?:नहीं|नाही|नको|मत|बिना|शिवाय|वगळा|गरज\s*नाही|जरूरत\s*नहीं|आवश्यकता\s*(?:नहीं|नाही)|शामिल\s*नहीं|सामील\s*नाही)/
 ];
 
 /**
@@ -59,7 +68,11 @@ const UNCERTAINTY_PATTERNS = [
   /\beventually\b/i,
   /\bwill\s+send\b/i,
   /\bwill\s+share\b/i,
-  /\bwill\s+provide\b/i
+  /\bwill\s+provide\b/i,
+  // Hinglish uncertainty / deferral
+  /\b(?:shayad|ho\s+sakta\s+hai|baad\s+mei?n|pakka\s+nahi|confirm\s+nahi|lagbhag|kareeb|dekh\s+lenge|bhej\s+denge|share\s+karenge|soch\s+rahe)\b/i,
+  // Hindi & Marathi uncertainty / deferral (Devanagari)
+  /(?:शायद|कदाचित|हो\s*सकता\s*है|शक्य\s*असल्यास|बाद\s*में|नंतर|पक्का\s*नहीं|नक्की\s*नाही|ठरले\s*नाही|तय\s*नहीं|लगभग|करीब|अंदाजे|सुमारे|देखते\s*हैं|भेज\s*देंगे|पाठवू|शेअर\s*करू|शेयर\s*करेंगे)/
 ];
 
 /**
@@ -96,8 +109,8 @@ function detectUncertainty(clause, targetTerm) {
 
   const windowText = getContextWindow(clause, targetTerm);
 
-  // Also check full clause for high-signal deferral phrases like "maybe" / "later"
-  const fullMatch = clause.match(/\b(maybe|might|possibly|probably|perhaps|not\s+sure|unsure|tbd|tba|to\s+be\s+decided|to\s+be\s+confirmed|if\s+possible|phase\s*2|later|optionally?|nice\s+to\s+have)\b/i);
+  // Also check full clause for high-signal deferral phrases like "maybe" / "later" / "shayad" / "शायद" / "कदाचित"
+  const fullMatch = clause.match(/\b(maybe|might|possibly|probably|perhaps|not\s+sure|unsure|tbd|tba|to\s+be\s+decided|to\s+be\s+confirmed|if\s+possible|phase\s*2|later|optionally?|nice\s+to\s+have|shayad|baad\s+mei?n|pakka\s+nahi)\b|(?:शायद|कदाचित|बाद\s*में|नंतर|पक्का\s*नहीं|नक्की\s*नाही)/i);
 
   for (const pattern of UNCERTAINTY_PATTERNS) {
     const match = windowText.match(pattern);

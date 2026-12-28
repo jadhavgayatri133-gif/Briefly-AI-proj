@@ -5,10 +5,12 @@ const collaborationService = require('../services/collaborationService');
 
 function handleError(res, error) {
   const status = error.statusCode || 500;
+  const msg = status === 500 ? 'Something went wrong.' : error.message;
 
   return res.status(status).json({
     success: false,
-    message: status === 500 ? 'Something went wrong.' : error.message
+    error: msg,
+    message: msg
   });
 }
 

@@ -26,12 +26,12 @@ const CRITICAL_TOPICS = new Set([
   'Completion Criteria'
 ]);
 
-const SINGLE_PAGE_REGEX = /\b(single[\s-]?page|one[\s-]?page|1[\s-]?page|spa\s+only|landing\s+page\s+only)\b/i;
-const MULTI_PAGE_REGEX = /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|several|multiple)\s+pages?\b/i;
+const SINGLE_PAGE_REGEX = /\b(single[\s-]?page|one[\s-]?page|1[\s-]?page|spa\s+only|landing\s+page\s+only|ek\s+page)\b|(?:सिंगल\s*पेज|एक\s*पेज)/i;
+const MULTI_PAGE_REGEX = /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|do|teen|char|paanch|several|multiple)\s+pages?\b|(\d+|दो|तीन|चार|पाँच|पाच|पांच|छह|सहा|सात|आठ|नौ|दस)\s*पेज/i;
 
 function extractBudgetNumbers(text) {
   const matches = [];
-  const regex = /(?:rs\.?|inr|₹|\$|usd|eur|€)\s*([\d,]+(?:\.\d{1,2})?(?:\s*(?:k|lakh|lakhs|thousand|million))?)/gi;
+  const regex = /(?:(?:rs\.?|inr|₹|\$|usd|eur|€)\s*([\d,]+(?:\.\d{1,2})?(?:\s*(?:k|lakh|lakhs|thousand|million|hazaar|hazar|हजार|लाख))?)|([\d,]+(?:\.\d{1,2})?)\s*(?:rs\.?|inr|rupees|rupay|रुपये|रुपए|रु\.?|hazaar|hazar|हजार|लाख))/gi;
   let m;
   while ((m = regex.exec(text)) !== null) {
     matches.push({
@@ -133,10 +133,10 @@ function detectContradictions(allItems = []) {
 
   // 4. Urgency vs explicitly relaxed/deferred timeline
   const urgentItems = quotedItems.filter(
-    (i) => i.topic === 'Dates & Deadlines' && /\b(asap|urgent|urgently|immediately|today|tomorrow|quickly)\b/i.test(i.sourceQuote)
+    (i) => i.topic === 'Dates & Deadlines' && /(\b(?:asap|urgent|urgently|immediately|today|tomorrow|quickly|jaldi|turant|abhi)\b|जल्दी|तुरंत|लवकर|तात्काळ)/i.test(i.sourceQuote)
   );
   const relaxedItems = quotedItems.filter(
-    (i) => i.topic === 'Dates & Deadlines' && /\b(no\s+rush|flexible|whenever|no\s+deadline|next\s+year)\b/i.test(i.sourceQuote)
+    (i) => i.topic === 'Dates & Deadlines' && /(\b(?:no\s+rush|flexible|whenever|no\s+deadline|next\s+year|koi\s+jaldi\s+nahi)\b|कोई\s*जल्दी\s*नहीं|घाई\s*नाही)/i.test(i.sourceQuote)
   );
   if (urgentItems.length > 0 && relaxedItems.length > 0) {
     addContradiction({

@@ -1,4 +1,5 @@
-﻿(function () {
+﻿
+(function () {
   'use strict';
 
   const params = new URLSearchParams(window.location.search);

@@ -15,21 +15,47 @@ function splitIntoSentences(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
   const raw = text
     .replace(/\r\n/g, '\n')
-    .split(/(?<=[.!?;\n])\s+|\n+/)
+    .split(/(?<=[.!?।|;\n])\s+|\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
   return raw;
 }
 
 /**
- * Split text into fine-grained clauses (handles "X, but no Y" or "X; however Y").
+ * Split text into fine-grained clauses (handles "X, but no Y" or "X; however Y",
+ * as well as Hindi/Hinglish/Marathi conjunctions like lekin, par, pan, magar).
  */
 function splitIntoClauses(sentence) {
   if (typeof sentence !== 'string' || !sentence.trim()) return [];
   return sentence
-    .split(/(?:,\s*(?:but|however|except|though|although)\s+|;\s*)/i)
+    .split(/(?:,\s*(?:but|however|except|though|although|lekin|magar|par|pan|पर|लेकिन|मगर|पण)\s+|;\s*)/i)
     .map((c) => c.trim())
     .filter((c) => c.length > 0);
+}
+
+/**
+ * Detect the primary language of a client request ('en', 'hi', 'hinglish', or 'mr')
+ * independently of the UI language.
+ */
+function detectRequestLanguage(text) {
+  if (typeof text !== 'string' || !text.trim()) return 'en';
+  const hasDevanagari = /[\u0900-\u097F]/.test(text);
+
+  if (hasDevanagari) {
+    const marathiMarkers = /(आहे|नाही|पाहिजे|हवे|साठी|आणि|किंवा|पण|लवकर|असावी|असावे|असेल|करून|तयार|बजेट|माहिती|संपर्क|नको|पाठवू|शिवाय)/;
+    const hindiMarkers = /(है|हैं|नहीं|चाहिए|करना|के लिए|और|या|लेकिन|जल्दी|बनाना|बनवाना|भेजेंगे|शायद|जरूरत)/;
+    const mrHits = (text.match(new RegExp(marathiMarkers.source, 'g')) || []).length;
+    const hiHits = (text.match(new RegExp(hindiMarkers.source, 'g')) || []).length;
+    if (mrHits > hiHits) return 'mr';
+    return 'hi';
+  }
+
+  const hinglishRegex = /\b(?:chahiye|chaahiye|nahi|nhi|banwana|banana|karna|karwana|jaldi|paise|rupay|pehle|baad\s+mein|baad\s+me|shayad|abhi|hoga|hogi|hai|hain|aur|lekin|bina|sirf|ke\s+liye|kaam|din|hafte|mahine|tarikh|bhej\s+denge|zaroorat|jarurat)\b/i;
+  if (hinglishRegex.test(text)) {
+    return 'hinglish';
+  }
+
+  return 'en';
 }
 
 /**
@@ -105,6 +131,7 @@ module.exports = {
   normalizeWhitespace,
   splitIntoSentences,
   splitIntoClauses,
+  detectRequestLanguage,
   escapeHtml,
   escapeRegExp,
   findExactSlice,

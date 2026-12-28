@@ -19,14 +19,51 @@ function assertValidObjectId(id, label = 'ID') {
     throw createHttpError(400, `Invalid ${label} format.`);
   }
 }
+function normalizeSnapshotForComparison(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return '';
+  const stripVolatile = (items) =>
+    (Array.isArray(items) ? items : []).map((item) => ({
+      topic: item.topic || '',
+      extractedInfo: item.extractedInfo || '',
+      classification: item.classification || '',
+      sourceQuote: item.sourceQuote || '',
+      sourceType: item.sourceType || ''
+    }));
+
+  const normalizedAnswers = (Array.isArray(snapshot.clientAnswers) ? snapshot.clientAnswers : []).map((a) => ({
+    questionId: String(a.questionId || ''),
+    answerText: String(a.answerText || '')
+  }));
+
+  const normalizedQuestions = (Array.isArray(snapshot.questions) ? snapshot.questions : []).map((q) => ({
+    id: String(q.id || ''),
+    topic: q.topic || '',
+    question: q.question || '',
+    priority: q.priority || '',
+    answered: Boolean(q.answered),
+    latestAnswerText: q.latestAnswerText || ''
+  }));
+
+  return JSON.stringify({
+    projectTitle: snapshot.projectTitle || '',
+    projectOverview: snapshot.projectOverview || '',
+    confirmedRequirements: stripVolatile(snapshot.confirmedRequirements),
+    unclearRequirements: stripVolatile(snapshot.unclearRequirements),
+    missingRequirements: stripVolatile(snapshot.missingRequirements),
+    excludedRequirements: stripVolatile(snapshot.excludedRequirements),
+    deliverables: snapshot.deliverables || [],
+    brief: snapshot.brief || {},
+    questions: normalizedQuestions,
+    contradictions: (snapshot.contradictions || []).map((c) => `${c.topic}|${c.message}`),
+    vagueTerms: (snapshot.vagueTerms || []).map((v) => `${v.term}|${v.sourceQuote}`),
+    clientAnswers: normalizedAnswers
+  });
+}
+
 async function createProjectVersion(project, reason) {
   const latestVersion = await ProjectVersion.findOne({
     projectId: project._id
   }).sort({ versionNumber: -1 });
-
-  const versionNumber = latestVersion
-    ? latestVersion.versionNumber + 1
-    : 1;
 
   // Save the answer records along with the brief snapshot.
   const clientAnswers = await ClientAnswer.find({
@@ -54,6 +91,17 @@ async function createProjectVersion(project, reason) {
     analysisVersion: project.analysisVersion,
     clientAnswers
   };
+
+  if (
+    latestVersion &&
+    normalizeSnapshotForComparison(latestVersion.snapshot) === normalizeSnapshotForComparison(snapshot)
+  ) {
+    return latestVersion;
+  }
+
+  const versionNumber = latestVersion
+    ? latestVersion.versionNumber + 1
+    : 1;
 
   return ProjectVersion.create({
     projectId: project._id,
@@ -138,10 +186,12 @@ async function createProject(userId, payload) {
 }
 
 async function listProjects(userId) {
-  const projects = await Project.find({ userId })
+  const projects = await Project.find({
+    $or: [{ userId }, { 'collaborators.userId': userId }]
+  })
     .sort({ updatedAt: -1 })
     .select(
-      'projectTitle projectOverview readinessStatus confirmedRequirements unclearRequirements missingRequirements excludedRequirements contradictions analysisVersion createdAt updatedAt'
+      'userId projectTitle projectOverview readinessStatus confirmedRequirements unclearRequirements missingRequirements excludedRequirements contradictions analysisVersion createdAt updatedAt'
     )
     .lean();
 
@@ -160,18 +210,27 @@ async function listProjects(userId) {
     else stats.notReadyCount += 1;
     stats.totalContradictions += p.readinessStatus?.contradictionCount || 0;
 
+    const ownerMatch = String(p.userId) === String(userId);
     return {
       _id: p._id,
       projectTitle: p.projectTitle,
       projectOverview: p.projectOverview,
       readinessStatus: p.readinessStatus,
       analysisVersion: p.analysisVersion,
+      isOwner: ownerMatch,
+      accessRole: ownerMatch ? 'owner' : 'reviewer',
       createdAt: p.createdAt,
       updatedAt: p.updatedAt
     };
   });
 
   return { projects: summaries, stats };
+}
+
+function hasProjectAccess(project, userId) {
+  if (String(project.userId) === String(userId)) return true;
+  return Array.isArray(project.collaborators) &&
+    project.collaborators.some((c) => String(c.userId) === String(userId));
 }
 
 async function getProjectById(userId, projectId) {
@@ -182,7 +241,7 @@ async function getProjectById(userId, projectId) {
     throw createHttpError(404, 'Project not found.');
   }
 
-  if (String(project.userId) !== String(userId)) {
+  if (!hasProjectAccess(project, userId)) {
     throw createHttpError(403, 'You do not have permission to access this project.');
   }
 
@@ -191,7 +250,12 @@ async function getProjectById(userId, projectId) {
     .sort({ analysisVersion: -1 })
     .limit(10);
 
-  return { project, answers, history };
+  return {
+    project,
+    answers,
+    history,
+    accessRole: String(project.userId) === String(userId) ? 'owner' : 'reviewer'
+  };
 }
 
 async function updateProject(userId, projectId, payload) {
@@ -343,13 +407,12 @@ async function getProjectVersions(userId, projectId) {
     throw createHttpError(404, 'Project not found.');
   }
 
-  if (String(project.userId) !== String(userId)) {
+  if (!hasProjectAccess(project, userId)) {
     throw createHttpError(403, 'You do not have permission to view this project.');
   }
 
   const versions = await ProjectVersion.find({
-    projectId: project._id,
-    userId
+    projectId: project._id
   })
     .sort({ versionNumber: -1 })
     .select('-snapshot');
@@ -366,7 +429,7 @@ async function compareProjectVersions(userId, projectId, fromVersion, toVersion)
     throw createHttpError(404, 'Project not found.');
   }
 
-  if (String(project.userId) !== String(userId)) {
+  if (!hasProjectAccess(project, userId)) {
     throw createHttpError(403, 'You do not have permission to view this project.');
   }
 
@@ -383,7 +446,6 @@ async function compareProjectVersions(userId, projectId, fromVersion, toVersion)
 
   const versions = await ProjectVersion.find({
     projectId: project._id,
-    userId,
     versionNumber: { $in: [fromNumber, toNumber] }
   });
 

@@ -62,10 +62,28 @@
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const res = await fetch(`/api${path}`, {
-      ...options,
-      headers
-    });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs || 45000) : null;
+
+    let res;
+    try {
+      res = await fetch(`/api${path}`, {
+        ...options,
+        headers,
+        signal: controller ? controller.signal : undefined
+      });
+    } catch (networkErr) {
+      if (timeoutId) clearTimeout(timeoutId);
+      const isTimeout = networkErr && networkErr.name === 'AbortError';
+      const err = new Error(
+        isTimeout
+          ? 'Request timed out. Please check your connection and try again.'
+          : 'Network error: Unable to reach the server.'
+      );
+      err.status = isTimeout ? 408 : 0;
+      throw err;
+    }
+    if (timeoutId) clearTimeout(timeoutId);
 
     let data = null;
     try {
@@ -75,7 +93,15 @@
     }
 
     if (!res.ok) {
-      const err = new Error(data?.error || `Request failed (${res.status})`);
+      if (res.status === 401 && token && !path.startsWith('/auth/')) {
+        setSession('', null);
+        try {
+          window.dispatchEvent(new CustomEvent('briefly:unauthorized'));
+        } catch {
+          // Ignore event dispatch errors
+        }
+      }
+      const err = new Error(data?.error || data?.message || `Request failed (${res.status})`);
       err.status = res.status;
       err.payload = data;
       throw err;

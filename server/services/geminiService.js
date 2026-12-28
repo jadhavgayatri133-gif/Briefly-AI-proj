@@ -52,6 +52,9 @@ function buildSecondReaderPrompt(originalRequest, clientAnswers = []) {
 
   return [
     'You are a careful software requirement reviewer acting as a SECOND READER for Briefly AI.',
+    'The client request may be written in English, Hindi (Devanagari), Hinglish (Romanized Hindi), or Marathi (Devanagari).',
+    'Understand the original language without losing meaning. Preserve exact verbatim sourceQuote substrings in the original script/language.',
+    'Write suggestedQuestion and clarificationQuestions in the same language as the client request, while keeping classification strictly as "Unclear" | "Missing" | "Excluded".',
     'Do NOT invent requirements. Do NOT mark any requirement as Confirmed.',
     'Analyze the client request (and any client answers) strictly for:',
     '1. Complex wording or hidden ambiguities (with exact verbatim quote from the text).',

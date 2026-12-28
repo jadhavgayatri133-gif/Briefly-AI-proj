@@ -66,4 +66,52 @@ describe('Briefly AI REST API Endpoints', () => {
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
   });
+
+  test('POST /api/analyze rejects overly long input (> 20000 chars) with 400', async () => {
+    const res = await request(app)
+      .post('/api/analyze')
+      .send({ requestText: 'a'.repeat(20050) });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('POST /api/analyze detects contradictions in conflicting client requests', async () => {
+    const res = await request(app)
+      .post('/api/analyze')
+      .send({
+        requestText:
+          'The website must have five pages including Home and Contact. Actually the website must be a single page. Need payment integration. No payment integration is needed.'
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.analysis.contradictions.length).toBeGreaterThanOrEqual(1);
+    expect(res.body.analysis.readinessStatus.status).not.toBe('Ready to Start');
+  });
+
+  test('GET / serves the frontend index.html', async () => {
+    const res = await request(app).get('/');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/html/);
+    expect(res.text).toContain('Briefly AI');
+  });
+
+  test('POST /api/analyze supports Hindi, Hinglish, and Marathi client requests', async () => {
+    const samples = [
+      { lang: 'hi', text: 'हमें एक बिजनेस वेबसाइट बनानी है। लॉगिन चाहिए। पेमेंट की जरूरत नहीं है।' },
+      { lang: 'hinglish', text: 'Hume ek portfolio website banwani hai. Contact form chahiye. Payment nahi chahiye.' },
+      { lang: 'mr', text: 'आम्हाला एक व्यवसाय वेबसाइट बनवायची आहे. लॉगिन हवा आहे. पेमेंट नको.' }
+    ];
+
+    for (const sample of samples) {
+      const res = await request(app)
+        .post('/api/analyze')
+        .send({ requestText: sample.text });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.analysis.requestLanguage).toBe(sample.lang);
+      expect(res.body.analysis.confirmedRequirements.length).toBeGreaterThanOrEqual(1);
+      expect(res.body.analysis.excludedRequirements.length).toBeGreaterThanOrEqual(1);
+    }
+  });
 });

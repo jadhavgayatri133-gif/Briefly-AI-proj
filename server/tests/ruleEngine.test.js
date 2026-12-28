@@ -92,4 +92,41 @@ describe('Rule-Based Analysis Engine', () => {
   test('throws on empty input', () => {
     expect(() => analyzeRequest('   ')).toThrow();
   });
+
+  test('analyzes Hindi client request with Confirmed, Excluded, and Hindi questions', () => {
+    const res = analyzeRequest(
+      'हमें एक बिजनेस वेबसाइट बनानी है। लॉगिन और संपर्क फॉर्म चाहिए। पेमेंट की जरूरत नहीं है। बजट 25,000 रुपये है।'
+    );
+
+    expect(res.requestLanguage).toBe('hi');
+    expect(res.confirmedRequirements.some((r) => r.extractedInfo.includes('Login'))).toBe(true);
+    expect(res.confirmedRequirements.some((r) => r.extractedInfo.includes('Contact form'))).toBe(true);
+    expect(res.excludedRequirements.some((r) => r.extractedInfo.includes('Payment'))).toBe(true);
+    expect(res.questions.some((q) => /[\u0900-\u097F]/.test(q.question))).toBe(true);
+  });
+
+  test('analyzes Hinglish client request with Confirmed, Unclear, Excluded, and Hinglish questions', () => {
+    const res = analyzeRequest(
+      'Hume ek ecommerce website banwani hai. Login aur contact form chahiye. Payment nahi chahiye. Shayad blog baad mein add karein.'
+    );
+
+    expect(res.requestLanguage).toBe('hinglish');
+    expect(res.confirmedRequirements.some((r) => r.extractedInfo.includes('E-commerce'))).toBe(true);
+    expect(res.confirmedRequirements.some((r) => r.extractedInfo.includes('Login'))).toBe(true);
+    expect(res.excludedRequirements.some((r) => r.extractedInfo.includes('Payment'))).toBe(true);
+    expect(res.unclearRequirements.some((r) => r.extractedInfo.includes('Blog'))).toBe(true);
+    expect(res.questions.some((q) => /chahiye|kitna|kaun/i.test(q.question))).toBe(true);
+  });
+
+  test('analyzes Marathi client request with Confirmed, Unclear, Excluded, and Marathi questions', () => {
+    const res = analyzeRequest(
+      'आम्हाला एक व्यवसाय वेबसाइट बनवायची आहे. लॉगिन आणि संपर्क फॉर्म हवा आहे. पेमेंट नको. कदाचित ब्लॉग नंतर ठेवू.'
+    );
+
+    expect(res.requestLanguage).toBe('mr');
+    expect(res.confirmedRequirements.some((r) => r.extractedInfo.includes('Login'))).toBe(true);
+    expect(res.excludedRequirements.some((r) => r.extractedInfo.includes('Payment'))).toBe(true);
+    expect(res.unclearRequirements.some((r) => r.extractedInfo.includes('Blog'))).toBe(true);
+    expect(res.questions.some((q) => /[\u0900-\u097F]/.test(q.question))).toBe(true);
+  });
 });

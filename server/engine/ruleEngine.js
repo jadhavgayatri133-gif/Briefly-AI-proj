@@ -4,6 +4,7 @@ const {
   normalizeWhitespace,
   splitIntoSentences,
   splitIntoClauses,
+  detectRequestLanguage,
   uniqueStrings,
   makeId
 } = require('../utils/textUtils');
@@ -23,73 +24,78 @@ const VAGUE_TERMS = [
   { term: 'user-friendly', question: 'Who are your primary users and which key user journeys must feel effortless?' },
   { term: 'advanced', question: 'Which specific "advanced" capabilities or integrations are actually required in scope?' },
   { term: 'easy', question: 'What specific tasks should be "easy" (e.g., content editing, checkout, onboarding)?' },
-  { term: 'fast', question: 'Do you have a specific page-load or performance target (e.g., under 2 seconds)?' }
+  { term: 'fast', question: 'Do you have a specific page-load or performance target (e.g., under 2 seconds)?' },
+  // Multilingual vague terms (Hindi / Hinglish / Marathi)
+  { term: 'jaldi', regex: /\b(?:jaldi|turant|fatafat|lavkar)\b|(?:जल्दी|तुरंत|लवकर|तात्काळ)/i, question: 'What is the exact target launch date instead of "jaldi / जल्दी / लवकर"?' },
+  { term: 'aakarshak', regex: /\b(?:aakarshak|sundar|badiya|badhiya|chan|achha|accha)\b|(?:आकर्षक|सुंदर|छान|चांगली|बढ़िया)/i, question: 'What visual style, colors, or reference websites match your expectations?' },
+  { term: 'sadha', regex: /\b(?:sadha|saadha|aasan|sopi)\b|(?:साधा|साधी|आसान|सोपी|सोपे)/i, question: 'Which specific features should remain minimal to keep the product simple?' },
+  { term: 'आधुनिक', regex: /(?:आधुनिक|मॉडर्न|प्रोफेशनल)/i, question: 'Can you share 2–3 reference websites that represent the modern/professional style you want?' }
 ];
 
 /**
- * Extraction rules covering all 10 required requirement topics.
+ * Extraction rules covering all 10 required requirement topics (English + Hindi + Hinglish + Marathi).
  */
 const PROJECT_TYPE_RULES = [
-  { label: 'E-commerce website', regex: /\b(e-?commerce|online\s+store|shopping\s+(?:site|website|cart)|marketplace)\b/i },
-  { label: 'Portfolio website', regex: /\bportfolio\s+(?:website|site|page)?\b/i },
-  { label: 'Business / company website', regex: /\b(?:business|company|corporate|agency)\s+(?:website|site)\b/i },
-  { label: 'Landing page', regex: /\blanding\s+page\b/i },
-  { label: 'Web application', regex: /\bweb\s+(?:app|application|portal|platform)\b/i },
+  { label: 'E-commerce website', regex: /\b(e-?commerce|online\s+store|shopping\s+(?:site|website|cart)|marketplace|online\s+dukaan)\b|(?:ई-?कॉमर्स|ऑनलाइन\s*(?:स्टोर|दुकान))/i },
+  { label: 'Portfolio website', regex: /\bportfolio\s*(?:website|site|page)?\b|(?:पोर्टफोलियो\s*(?:वेबसाइट|साइट)?)/i },
+  { label: 'Business / company website', regex: /\b(?:business|company|corporate|agency|vyapar|dukaan)\s*(?:website|site)\b|(?:बिजनेस|कंपनी|व्यापार|व्यवसाय)\s*(?:वेबसाइट|साइट)/i },
+  { label: 'Landing page', regex: /\blanding\s+page\b|(?:लैंडिंग\s*पेज)/i },
+  { label: 'Web application', regex: /\bweb\s+(?:app|application|portal|platform)\b|(?:वेब\s*(?:ऐप|एप्लिकेशन|पोर्टल))/i },
   { label: 'SaaS platform', regex: /\bsaas\s*(?:app|application|platform|product|website)?\b/i },
-  { label: 'Mobile app', regex: /\bmobile\s+app(?:lication)?\b/i },
-  { label: 'Dashboard / admin portal', regex: /\b(?:dashboard|admin\s+portal|management\s+system)\b/i },
-  { label: 'Blog website', regex: /\bblog\s*(?:website|site|platform)?\b/i },
-  { label: 'Website', regex: /\b(?:website|web\s*site|site)\b/i }
+  { label: 'Mobile app', regex: /\bmobile\s+app(?:lication)?\b|(?:मोबाइल\s*(?:ऐप|ॲप))/i },
+  { label: 'Dashboard / admin portal', regex: /\b(?:dashboard|admin\s+portal|management\s+system)\b|(?:डैशबोर्ड|डॅशबोर्ड)/i },
+  { label: 'Blog website', regex: /\bblog\s*(?:website|site|platform)?\b|(?:ब्लॉग\s*(?:वेबसाइट|साइट)?)/i },
+  { label: 'Website', regex: /\b(?:website|web\s*site|site)\b|(?:वेबसाइट|वेबसाईट|साइट)/i }
 ];
 
 const FEATURE_RULES = [
-  { label: 'Login and registration system', term: 'login', regex: /\b(?:login|log\s+in|sign\s+in|registration|sign\s+up|signup|user\s+auth(?:entication)?|account\s+creation)\b/i },
-  { label: 'Payment integration', term: 'payment', regex: /\b(?:payment\s*(?:integration|gateway|processing|system)?|stripe|razorpay|paypal|checkout|online\s+payments?)\b/i },
-  { label: 'Contact form', term: 'contact form', regex: /\bcontact\s+form\b/i },
-  { label: 'Admin panel', term: 'admin', regex: /\b(?:admin\s+(?:panel|dashboard|portal)|backend\s+panel)\b/i },
-  { label: 'Search functionality', term: 'search', regex: /\bsearch\s*(?:bar|feature|functionality|filter)?\b/i },
-  { label: 'User dashboard', term: 'dashboard', regex: /\b(?:user\s+)?dashboard\b/i },
-  { label: 'Analytics and reporting', term: 'analytics', regex: /\b(?:analytics|reporting|reports|tracking)\b/i },
-  { label: 'Email / push notifications', term: 'notifications', regex: /\b(?:notifications?|email\s+alerts?|sms\s+alerts?)\b/i },
-  { label: 'Blog / CMS', term: 'blog', regex: /\b(?:blog|cms|content\s+management)\b/i },
-  { label: 'Booking / appointment system', term: 'booking', regex: /\b(?:booking|appointments?|scheduling|calendar\s+sync)\b/i },
-  { label: 'Chatbot / AI assistant', term: 'chatbot', regex: /\b(?:chatbot|ai\s+assistant|live\s+chat)\b/i },
-  { label: 'Social media integration', term: 'social media', regex: /\bsocial\s+media\s*(?:integration|links|feed|sharing)?\b/i },
-  { label: 'Multi-language support', term: 'language', regex: /\b(?:multi-?language|multilingual|localization|translation)\b/i },
-  { label: 'Dark mode', term: 'dark mode', regex: /\bdark\s+mode\b/i },
+  { label: 'Login and registration system', term: 'login', regex: /\b(?:login|log\s+in|sign\s+in|registration|sign\s+up|signup|user\s+auth(?:entication)?|account\s+creation)\b|(?:लॉगिन|लॉग\s*इन|रजिस्ट्रेशन|साइन\s*अप)/i },
+  { label: 'Payment integration', term: 'payment', regex: /\b(?:payment\s*(?:integration|gateway|processing|system)?|stripe|razorpay|paypal|upi|checkout|online\s+payments?)\b|(?:पेमेंट|भुगतान|ऑनलाइन\s*पेमेंट)/i },
+  { label: 'Contact form', term: 'contact form', regex: /\bcontact\s+form\b|(?:संपर्क\s*फॉर्म|कॉन्टॅक्ट\s*फॉर्म|कॉन्टैक्ट\s*फॉर्म)/i },
+  { label: 'Admin panel', term: 'admin', regex: /\b(?:admin\s+(?:panel|dashboard|portal)|backend\s+panel)\b|(?:एडमिन\s*पैनल|ॲडमिन\s*पॅनेल)/i },
+  { label: 'Search functionality', term: 'search', regex: /\bsearch\s*(?:bar|feature|functionality|filter)?\b|(?:सर्च|खोज)/i },
+  { label: 'User dashboard', term: 'dashboard', regex: /\b(?:user\s+)?dashboard\b|(?:डैशबोर्ड|डॅशबोर्ड)/i },
+  { label: 'Analytics and reporting', term: 'analytics', regex: /\b(?:analytics|reporting|reports|tracking)\b|(?:एनालिटिक्स|रिपोर्ट्स)/i },
+  { label: 'Email / push notifications', term: 'notifications', regex: /\b(?:notifications?|email\s+alerts?|sms\s+alerts?)\b|(?:नोटिफिकेशन|ईमेल\s*अलर्ट)/i },
+  { label: 'Blog / CMS', term: 'blog', regex: /\b(?:blog|cms|content\s+management)\b|(?:ब्लॉग)/i },
+  { label: 'Booking / appointment system', term: 'booking', regex: /\b(?:booking|appointments?|scheduling|calendar\s+sync)\b|(?:बुकिंग|अपॉइंटमेंट)/i },
+  { label: 'Chatbot / AI assistant', term: 'chatbot', regex: /\b(?:chatbot|ai\s+assistant|live\s+chat)\b|(?:चैटबॉट)/i },
+  { label: 'Social media integration', term: 'social media', regex: /\bsocial\s+media\s*(?:integration|links|feed|sharing)?\b|(?:सोशल\s*मीडिया)/i },
+  { label: 'Multi-language support', term: 'language', regex: /\b(?:multi-?language|multilingual|localization|translation)\b|(?:बहुभाषी|मल्टी-?लैंग्वेज)/i },
+  { label: 'Dark mode', term: 'dark mode', regex: /\bdark\s+mode\b|(?:डार्क\s*मोड)/i },
   { label: 'SEO optimization', term: 'seo', regex: /\b(?:seo|search\s+engine\s+optimization)\b/i },
   { label: 'Role-based access control', term: 'roles', regex: /\b(?:role-?based|user\s+roles|permissions?|rbac)\b/i },
-  { label: 'File upload', term: 'upload', regex: /\b(?:file\s+upload|image\s+upload|document\s+upload)\b/i },
+  { label: 'File upload', term: 'upload', regex: /\b(?:file\s+upload|image\s+upload|document\s+upload)\b|(?:फोटो\s*अपलोड|फाइल\s*अपलोड)/i },
   { label: 'Newsletter signup', term: 'newsletter', regex: /\bnewsletter\b/i }
 ];
 
-const PAGE_REGEX = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single|multiple|several)\s*(?:-|\s)?\s*pages?\b|\b(home|about(?:\s+us)?|contact(?:\s+us)?|services|pricing|faq|products?|gallery|portfolio|checkout|cart|profile|settings)\s+page\b/gi;
+const PAGE_REGEX = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single|multiple|several|ek|do|teen|char|paanch)\s*(?:-|\s)?\s*pages?\b|\b(home|about(?:\s+us)?|contact(?:\s+us)?|services|pricing|faq|products?|gallery|portfolio|checkout|cart|profile|settings)\s+page\b|(\d+|एक|दो|तीन|चार|पाँच|पाच|पांच|छह|सहा|सात|आठ|नौ|दस)\s*पेज|(?:होम|अबाउट|संपर्क|कॉन्टैक्ट|गैलरी|गॅलरी|सेवा|सर्विसेस)\s*पेज/gi;
 
 const DELIVERABLE_RULES = [
-  { label: 'Responsive design', regex: /\bresponsive\s*(?:design|layout|website|ui)?\b/i },
+  { label: 'Responsive design', regex: /\bresponsive\s*(?:design|layout|website|ui)?\b|(?:रिस्पॉन्सिव|मोबाइल\s*फ्रेंडली)/i },
   { label: 'UI/UX design / Figma mockups', regex: /\b(?:figma|wireframes?|mockups?|prototypes?|ui\/?ux\s+design)\b/i },
-  { label: 'Source code repository', regex: /\b(?:source\s+code|github\s+repo(?:sitory)?|codebase)\b/i },
-  { label: 'Deployment / hosting setup', regex: /\b(?:deploy(?:ment)?|hosting\s+setup|launch\s+on|publish\s+to|production\s+deployment)\b/i },
-  { label: 'Documentation / handover guide', regex: /\b(?:documentation|user\s+guide|handover|training\s+manual)\b/i },
-  { label: 'Logo / brand assets', regex: /\b(?:logo\s+design|branding|brand\s+assets?)\b/i },
-  { label: 'Database setup', regex: /\b(?:database\s+(?:setup|design|schema)|mongodb|postgres(?:ql)?|mysql)\b/i },
+  { label: 'Source code repository', regex: /\b(?:source\s+code|github\s+repo(?:sitory)?|codebase)\b|(?:सोर्स\s*कोड)/i },
+  { label: 'Deployment / hosting setup', regex: /\b(?:deploy(?:ment)?|hosting\s+setup|launch\s+on|publish\s+to|production\s+deployment)\b|(?:होस्टिंग|डिप्लॉयमेंट)/i },
+  { label: 'Documentation / handover guide', regex: /\b(?:documentation|user\s+guide|handover|training\s+manual)\b|(?:डॉक्यूमेंटेशन)/i },
+  { label: 'Logo / brand assets', regex: /\b(?:logo\s+design|branding|brand\s+assets?)\b|(?:लोगो\s*डिज़ाइन)/i },
+  { label: 'Database setup', regex: /\b(?:database\s+(?:setup|design|schema)|mongodb|postgres(?:ql)?|mysql)\b|(?:डेटाबेस)/i },
   { label: 'API / backend integration', regex: /\b(?:rest\s+api|api\s+integration|backend\s+api)\b/i }
 ];
 
-const CONSTRAINT_REGEX = /\b(mobile[\s-]friendly|responsive|must\s+(?:use|support|work|run|be)|built\s+(?:with|in|using)|only\s+using|no\s+external|browser\s+support|wcag|accessible|accessibility|gdpr|hipaa|ssl|https|security|wordpress|react|node\.?js|next\.?js|html|css|budget\s+cap|limited\s+to|within\s+budget)\b/i;
+const CONSTRAINT_REGEX = /\b(mobile[\s-]friendly|responsive|must\s+(?:use|support|work|run|be)|built\s+(?:with|in|using)|only\s+using|no\s+external|browser\s+support|wcag|accessible|accessibility|gdpr|hipaa|ssl|https|security|wordpress|react|node\.?js|next\.?js|html|css|budget\s+cap|limited\s+to|within\s+budget)\b|(?:मोबाइल\s*फ्रेंडली|केवल|सिर्फ|मर्यादित)/i;
 
-const EXACT_DATE_REGEX = /\b((?:by|before|on|due|deadline(?:\s+is)?)\s+(?:\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:,?\s+\d{4})?)|in\s+\d+\s+(?:days?|weeks?|months?)|within\s+\d+\s+(?:days?|weeks?|months?)|\d+\s+(?:days?|weeks?|months?)\s+(?:deadline|timeline|delivery))\b/i;
+const EXACT_DATE_REGEX = /\b((?:by|before|on|due|deadline(?:\s+is)?)\s+(?:\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:,?\s+\d{4})?)|(?:in|within)\s+\d+\s+(?:days?|weeks?|months?|din|hafte|mahine)|\d+\s+(?:days?|weeks?|months?|din|hafte|mahine)\s+(?:deadline|timeline|delivery|mein|me|ke\s+andar))|(?:\d+\s*(?:दिन|हफ्ते|सप्ताह|महीने|आठवडे|दिवस|महिन्यांत)(?:\s*(?:में|के\s*अंदर|पूर्वी))?)/i;
 
-const VAGUE_DATE_REGEX = /\b(quickly|asap|urgent(?:ly)?|soon|immediately|as\s+soon\s+as\s+possible|fast\s+delivery|rush|next\s+week|this\s+week|end\s+of\s+month|flexible|no\s+rush|no\s+deadline)\b/i;
+const VAGUE_DATE_REGEX = /\b(quickly|asap|urgent(?:ly)?|soon|immediately|as\s+soon\s+as\s+possible|fast\s+delivery|rush|next\s+week|this\s+week|end\s+of\s+month|flexible|no\s+rush|no\s+deadline|jaldi|turant|abhi)\b|(?:जल्दी|तुरंत|लवकर|तात्काळ|अजून\s*ठरले\s*नाही|तय\s*नहीं)/i;
 
-const BUDGET_EXACT_REGEX = /(?:budget\s*(?:is|of|:)?\s*)?(?:rs\.?|inr|₹|\$|usd|eur|€)\s*[\d,]+(?:\.\d{1,2})?(?:\s*(?:k|lakh|lakhs|thousand|million))?\b/i;
-const BUDGET_VAGUE_REGEX = /\b(low\s+budget|tight\s+budget|limited\s+budget|cheap|affordable|reasonable\s+price|budget\s+tbd|depends\s+on\s+quote|not\s+decided\s+budget)\b/i;
+const BUDGET_EXACT_REGEX = /(?:(?:budget|बजट)\s*(?:is|of|hai|आहे|:)?\s*)?(?:(?:rs\.?|inr|₹|\$|usd|eur|€)\s*[\d,]+(?:\.\d{1,2})?(?:\s*(?:k|lakh|lakhs|thousand|million|hazaar|hazar|हजार|लाख))?|[\d,]+(?:\.\d{1,2})?\s*(?:rs\.?|inr|rupees|rupay|रुपये|रुपए|रु\.?|hazaar|hazar|हजार|लाख))/i;
+const BUDGET_VAGUE_REGEX = /\b(low\s+budget|tight\s+budget|limited\s+budget|cheap|affordable|reasonable\s+price|budget\s+tbd|depends\s+on\s+quote|not\s+decided\s+budget|kam\s+budget|sasta)\b|(?:कम\s*बजट|सस्ता|बजट\s*(?:तय\s*नहीं|ठरले\s*नाही))/i;
 
-const RESPONSIBILITY_REGEX = /\b((?:we|client|you|developer|team|designer)\s+will\s+(?:send|provide|supply|handle|manage|buy|purchase|host|write|create|share|maintain)|client\s+(?:provides|handles|owns)|hosting\s+(?:by|from)\s+(?:us|client|you)|domain\s+(?:by|from)\s+(?:us|client|you))\b/i;
+const RESPONSIBILITY_REGEX = /\b((?:we|client|you|developer|team|designer|hum|aap)\s+(?:will|kar(?:enge|na))\s+(?:send|provide|supply|handle|manage|buy|purchase|host|write|create|share|maintain|bhej)|client\s+(?:provides|handles|owns)|hosting\s+(?:by|from)\s+(?:us|client|you)|domain\s+(?:by|from)\s+(?:us|client|you))\b|(?:हम\s*(?:भेजेंगे|देंगे|शेयर\s*करेंगे)|आम्ही\s*(?:पाठवू|देऊ|शेअर\s*करू))/i;
 
-const CONTENT_REGEX = /\b(photos?|images?|videos?|copy(?:writing)?|text\s+content|content|logo|assets?|product\s+list|catalog|branding\s+material)\b/i;
+const CONTENT_REGEX = /\b(photos?|images?|videos?|copy(?:writing)?|text\s+content|content|logo|assets?|product\s+list|catalog|branding\s+material|tasveer)\b|(?:फोटो|इमेज|वीडियो|कंटेंट|लोगो|माहिती)/i;
 
-const COMPLETION_REGEX = /\b(done\s+when|completed\s+when|completion\s+criteria|acceptance\s+criteria|ready\s+when|sign[\s-]?off|delivered\s+and\s+tested|deployed\s+(?:live|to\s+production)|passes?\s+(?:all\s+)?tests?)\b/i;
+const COMPLETION_REGEX = /\b(done\s+when|completed\s+when|completion\s+criteria|acceptance\s+criteria|ready\s+when|sign[\s-]?off|delivered\s+and\s+tested|deployed\s+(?:live|to\s+production)|passes?\s+(?:all\s+)?tests?)\b|(?:तैयार\s*माना\s*जाएगा|पूर्ण\s*मानले\s*जाईल)/i;
 
 /**
  * Determine priority level for a topic per specification:
@@ -297,6 +303,41 @@ function analyzeRequest(originalRequest, options = {}) {
     });
   };
 
+  const requestLanguage = detectRequestLanguage(cleanedOriginal);
+
+  const LOCALIZED_MISSING_QUESTIONS = {
+    hi: {
+      'Project Type': 'आपको किस प्रकार का प्रोडक्ट चाहिए (जैसे बिजनेस वेबसाइट, ई-कॉमर्स स्टोर, वेब ऐप या मोबाइल ऐप)?',
+      'Pages & Screens': 'प्रोजेक्ट में कौन-कौन से पेज या स्क्रीन चाहिए (जैसे Home, About, Services, Contact)?',
+      'Features': 'वर्जन 1 में कौन-कौन सी मुख्य सुविधाएँ जरूरी हैं (जैसे लॉगिन, पेमेंट, संपर्क फॉर्म, एडमिन पैनल)?',
+      'Dates & Deadlines': 'प्रोजेक्ट पूरा करने की सटीक अंतिम तारीख या समयसीमा क्या है?',
+      'Budget': 'इस प्रोजेक्ट के लिए आपका अनुमानित या स्वीकृत बजट क्या है?',
+      'Responsibilities': 'टेक्स्ट, फोटो, डोमेन और होस्टिंग कौन उपलब्ध कराएगा?',
+      'Deliverables': 'आपको फाइनल डिलीवरी में क्या चाहिए (जैसे सोर्स कोड, लाइव डिप्लॉयमेंट, डिज़ाइन फाइल्स)?',
+      'Completion Criteria': 'आप किस आधार पर मानेंगे कि प्रोजेक्ट सफलतापूर्वक पूरा हो गया है?'
+    },
+    hinglish: {
+      'Project Type': 'Aapko exact kis type ka product chahiye (jaise business website, e-commerce store, web app ya mobile app)?',
+      'Pages & Screens': 'Project mein kaun-kaun se exact pages ya screens chahiye (jaise Home, About, Services, Contact)?',
+      'Features': 'Version 1 mein kaun-kaun se essential features chahiye (jaise login, payment, contact form, admin panel)?',
+      'Dates & Deadlines': 'Project launch karne ki exact target date ya deadline kya hai?',
+      'Budget': 'Is project ke liye aapka approved budget kitna hai?',
+      'Responsibilities': 'Content, photos, domain aur hosting kaun provide karega?',
+      'Deliverables': 'Final delivery mein aapko kya-kya chahiye (source code, live deployment, Figma design)?',
+      'Completion Criteria': 'Project kab complete aur ready-to-accept mana jayega?'
+    },
+    mr: {
+      'Project Type': 'तुम्हाला नेमका कोणत्या प्रकारचा प्रोजेक्ट हवा आहे (उदा. बिझनेस वेबसाइट, ई-कॉमर्स स्टोअर, वेब ॲप किंवा मोबाइल ॲप)?',
+      'Pages & Screens': 'प्रोजेक्टमध्ये कोणती पेजेस किंवा स्क्रीन्स आवश्यक आहेत (उदा. Home, About, Services, Contact)?',
+      'Features': 'पहिल्या टप्प्यात कोणती मुख्य वैशिष्ट्ये हवी आहेत (उदा. लॉगिन, पेमेंट, संपर्क फॉर्म, ॲडमिन पॅनेल)?',
+      'Dates & Deadlines': 'प्रोजेक्ट पूर्ण करण्याची नेमकी अंतिम तारीख किंवा वेळापत्रक काय आहे?',
+      'Budget': 'या प्रोजेक्टसाठी तुमचे निश्चित बजेट किती आहे?',
+      'Responsibilities': 'मजकूर, फोटो, डोमेन आणि होस्टिंग कोण पुरवणार आहे?',
+      'Deliverables': 'अंतिम डिलिव्हरीमध्ये तुम्हाला काय हवे आहे (सोर्स कोड, होस्टिंग सेटअप, डिझाइन)?',
+      'Completion Criteria': 'प्रोजेक्ट यशस्वीरित्या पूर्ण झाला असे कोणत्या निकषांवर मानले जाईल?'
+    }
+  };
+
   // Analyze each source document independently (Original Request + each Client Answer)
   for (const source of sources) {
     const sentences = splitIntoSentences(source.text);
@@ -307,7 +348,7 @@ function analyzeRequest(originalRequest, options = {}) {
       for (const clause of clauses) {
         // 1. Detect vague terms in context
         for (const vague of VAGUE_TERMS) {
-          const regex = new RegExp(`\\b${vague.term.replace('-', '[-\\s]?')}\\b`, 'i');
+          const regex = vague.regex || new RegExp(`\\b${vague.term.replace('-', '[-\\s]?')}\\b`, 'i');
           if (regex.test(clause)) {
             const existing = vagueTerms.find(
               (v) => v.term.toLowerCase() === vague.term.toLowerCase() && v.sourceQuote === clause
@@ -569,6 +610,7 @@ function analyzeRequest(originalRequest, options = {}) {
   }
 
   // Add Missing items for core topics that were not covered by any source
+  const localizedMap = LOCALIZED_MISSING_QUESTIONS[requestLanguage] || {};
   for (const tpl of MISSING_TOPIC_TEMPLATES) {
     if (!coveredTopics.has(tpl.topic)) {
       registerItem({
@@ -582,7 +624,7 @@ function analyzeRequest(originalRequest, options = {}) {
         quoteVerified: false,
         verificationNote: 'No matching statement found in original request or client answers.',
         reason: tpl.reason,
-        suggestedQuestion: tpl.suggestedQuestion,
+        suggestedQuestion: localizedMap[tpl.topic] || tpl.suggestedQuestion,
         manualOverride: false,
         priority: tpl.priority,
         tags: ['missing']
@@ -639,6 +681,7 @@ function analyzeRequest(originalRequest, options = {}) {
 
   return {
     originalRequest: originalRequest.trim(),
+    requestLanguage,
     projectTitle: brief.projectTitle,
     projectOverview: brief.overview,
     confirmedRequirements,

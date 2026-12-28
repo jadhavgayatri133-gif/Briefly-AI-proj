@@ -21,3 +21,7 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+
+# Backup files
+*_backup.js
+*_backup_before_*.js

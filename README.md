@@ -479,5 +479,5 @@ Briefly AI addresses these challenges by transforming unclear client requests in
   <br><br>
   Built with ❤️ by Team Innovex
   <br>
-  SVIT,Nashik
+  SVIT,Sinner
 </p>
